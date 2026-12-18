@@ -22,9 +22,29 @@ Built and tested on the ROG Ally X. It works on any Windows 11 handheld or PC wi
 - **Control center.** Wi‑Fi, Bluetooth, volume with a per-app mixer, brightness, refresh rate, performance overlay and power options, all reachable with Start.
 - **Per-game profiles.** Refresh rate and Lossless Scaling presets are applied when a game starts and restored when it closes.
 - **Performance overlay.** FPS, frame time, GPU, CPU, RAM, temperature and battery on top of any game, fully configurable.
-- **Deep customization.** Themes, accent colors, corner styles, text size, layout, focus and background animations, row position and height, title placement, and saved customization profiles.
+- **Deep customization.** Themes, layouts, animations, title placement and saved profiles, with a live preview. See [Customization](#customization).
 - **Feels like a console.** System sounds, controller rumble, stacked notifications you can navigate with the pad, an on-screen keyboard, a screen saver and an app switcher.
 - **Xbox full screen experience.** Packaged as an MSIX with the `windows.gamingApp` extension, so Windows can use Churrion as its full screen home.
+
+## Customization
+
+Make Churrion look the way you want. Every change applies instantly, and the menu shows a live preview that highlights exactly which part of the screen you are changing.
+
+![Customize menu with live preview](docs/screenshots/customize.jpg)
+
+| Wide layout | Deck animation with the Sakura theme |
+|---|---|
+| ![Wide home layout with landscape cards](docs/screenshots/layout-wide.jpg) | ![Deck focus animation with the Sakura theme](docs/screenshots/deck-sakura.jpg) |
+
+- **Style.** Themes, light and dark mode, accent color, corner style, text size and panel opacity.
+- **Home layout.** Classic, Compact, Large or Wide cards, with adjustable size, spacing, row position and fine-grained row height.
+- **Selected game animation.** Lift, bounce, frame only, spring, float, pulse, tilt, depth, curved carousel, 3D card, deck and wave.
+- **Scrolling.** Smooth, fast, slow, elastic or instant.
+- **Titles.** Show the name under the selected game, under every game or nowhere, and place the row title left, centered, right or hide it.
+- **Game info.** Game logo or title, info card style, and left, centered or right placement.
+- **Background.** Game artwork, blurred artwork or theme color, adjustable dimming, and transitions such as fade, slide, zoom, parallax and drift.
+- **Top bar and guides.** Choose which status icons appear, the clock format, the battery percentage and whether the button guide is shown.
+- **Profiles.** Save the whole look as a profile and switch between profiles at any time.
 
 ## Stores
 

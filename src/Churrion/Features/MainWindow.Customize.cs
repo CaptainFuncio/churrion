@@ -235,13 +235,31 @@ public partial class MainWindow
                 L.T("Restablecer"), ResetCustomization, allowSkip: false)) { Standalone = true, Preview = "all" });
     }
 
+    private bool _previewFitHooked;
+
+    private void FitMenuPreview()
+    {
+        double cw = ContentRoot.ActualWidth, ch = ContentRoot.ActualHeight, w = MenuPreview.ActualWidth;
+        if (cw < 1 || ch < 1 || w < 4) return;
+        double edge = MenuPreview.BorderThickness.Top + MenuPreview.BorderThickness.Bottom;
+        double h = Math.Round((w - edge) * ch / cw + edge);
+        if (Math.Abs(MenuPreview.Height - h) > 0.5) MenuPreview.Height = h;
+    }
+
     private void ShowMenuPreview(bool on)
     {
+        if (!_previewFitHooked)
+        {
+            _previewFitHooked = true;
+            MenuPreview.SizeChanged += (_, e) => { if (e.WidthChanged) FitMenuPreview(); };
+            ContentRoot.SizeChanged += (_, _) => FitMenuPreview();
+        }
         if (on)
         {
             if (MenuPreviewView.Fill == null)
                 MenuPreviewView.Fill = new VisualBrush(ContentRoot) { Stretch = Stretch.Uniform };
             MenuPreview.Visibility = Visibility.Visible;
+            Dispatcher.BeginInvoke(FitMenuPreview, System.Windows.Threading.DispatcherPriority.Loaded);
             if (!Customization.ReducedMotion && MenuPreviewDot.HasAnimatedProperties == false)
                 MenuPreviewDot.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0.25, Motion.T(900))
                 {
