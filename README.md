@@ -65,14 +65,17 @@ Covers, heroes and logos come from [SteamGridDB](https://www.steamgriddb.com/). 
 ## Project structure
 
 ```
-App.xaml, MainWindow.xaml         UI resources and the main window layout
-MainWindow.*.cs                   Main window, split by feature (Library, Grid, Menu, Popups, Details, Xbox, Toasts…)
-Controls/                         Custom controls (game row, glass panels, overlays, empty states…)
-Models/                           Game, store, profile and menu models
-Services/                         Store scanners, system services, theming, localization, settings
-Setup/                            ChurrionSetup, the installer that wraps the MSIX package
-msix/                             Package manifest, capability file and package assets
-Assets/, Branding/                App images and logo sources
+src/Churrion/            The app (WPF, .NET 8)
+  App.xaml, MainWindow.xaml
+  Features/              MainWindow split by feature: library, grid, menu, popups, details, Xbox, notifications…
+  Controls/              Custom controls: game row, glass panels, overlays, empty states…
+  Models/                Game, store, profile and menu models
+  Services/              Store scanners, system services, theming, localization and settings
+  Assets/                Fonts and images bundled with the app
+src/Churrion.Setup/      ChurrionSetup, the installer that wraps the MSIX package
+packaging/msix/          Package manifest, capability file and package assets
+branding/                Logo and icon sources
+Churrion.sln             Solution with both projects
 ```
 
 ## Data and privacy

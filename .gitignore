@@ -1,16 +1,13 @@
 bin/
 obj/
-publish/
 dist/
-msix/layout/
+publish/
+build/
+packaging/msix/layout/
 *.pfx
-steamgriddb.key
-steam.key
-Setup/payload/
+*.key
+src/Churrion.Setup/payload/
 Claude outputs/
 *.log
 .vs/
 *.user
-build-msix.ps1
-crear-instalador.ps1
-dev-run.bat

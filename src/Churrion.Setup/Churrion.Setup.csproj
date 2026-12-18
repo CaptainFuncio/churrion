@@ -11,15 +11,15 @@
     <Version>1.0.0</Version>
     <Product>Churrion</Product>
     <AssemblyTitle>Instalador de Churrion</AssemblyTitle>
-    <ApplicationIcon>..\msix\Assets\AppIcon.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\packaging\msix\Assets\AppIcon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
     <StartupObject>ChurrionSetup.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Services\GamepadService.cs" Link="Shared\GamepadService.cs" />
-    <Resource Include="..\Assets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" />
-    <Resource Include="..\Branding\churrion-logo-horizontal-sin-fondo.png" Link="Images\logo.png" />
+    <Compile Include="..\Churrion\Services\GamepadService.cs" Link="Shared\GamepadService.cs" />
+    <Resource Include="..\Churrion\Assets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <Resource Include="..\..\branding\churrion-logo-horizontal-sin-fondo.png" Link="Images\logo.png" />
     <EmbeddedResource Include="payload\Churrion.msix" LogicalName="Churrion.msix" Condition="Exists('payload\Churrion.msix')" />
     <EmbeddedResource Include="payload\Churrion.cer" LogicalName="Churrion.cer" Condition="Exists('payload\Churrion.cer')" />
   </ItemGroup>
