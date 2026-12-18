@@ -125,6 +125,12 @@ Settings and caches live in `%APPDATA%\HandheldLauncher`. API keys and the Micro
 
 English and Spanish. Strings live in `Services/Loc.cs`.
 
+## Why "Churrion"?
+
+The name comes from **churros**, the fried dough snack that Spain has for breakfast, usually dipped in thick hot chocolate. Churrion is a playful, Spanish-sounding take on the word: a launcher that serves up your games the way a churrería serves churros, hot and ready the moment you sit down.
+
+The icon is a **churro wheel** (*rueda de churros*): in Spanish churrerías the dough is piped straight into the hot oil as one long spiral, fried in a single piece and then cut into portions. One spiral, many churros, just like one launcher holding all your games.
+
 ## Disclaimer
 
 Churrion is an independent project and is not affiliated with, endorsed by or sponsored by Valve, Epic Games, GOG, Microsoft, Electronic Arts, Ubisoft, Blizzard, ASUS or any other company mentioned. All trademarks and game artwork shown in the screenshots belong to their respective owners.
