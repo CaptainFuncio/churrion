@@ -1,5 +1,8 @@
 # Churrion
 
+[![Support Churrion on Patreon](https://img.shields.io/badge/Support%20Churrion-Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/cw/CaptainFuncio)
+[![Latest release](https://img.shields.io/github/v/release/CaptainFuncio/churrion?style=for-the-badge&color=F28C28)](https://github.com/CaptainFuncio/churrion/releases/latest)
+
 A console-style game launcher for Windows handhelds. Churrion replaces the desktop with a controller-first interface that brings every store, every game and the most common system controls into one place, so you never have to reach for the touchscreen or the Windows desktop.
 
 Built and tested on the ROG Ally X. It works on any Windows 11 handheld or PC with an XInput controller: ROG Ally / Xbox Ally, Legion Go, MSI Claw, Steam Deck on Windows, Zotac Zone, AYANEO, GPD, OneXPlayer and others.
@@ -124,6 +127,10 @@ Settings and caches live in `%APPDATA%\HandheldLauncher`. API keys and the Micro
 ## Languages
 
 English and Spanish. Strings live in `Services/Loc.cs`.
+
+## Support development
+
+Churrion is free and will stay free. It's built by one person in their spare time, so if it makes your handheld feel more like a console, consider buying me a virtual plate of churros on **[Patreon](https://www.patreon.com/cw/CaptainFuncio)**. Every supporter directly decides how much time goes into new features, more handhelds and bug fixes. Thank you! 🧡
 
 ## Why "Churrion"?
 

@@ -22,6 +22,8 @@ public class ForegroundTracker : IDisposable
     {
         "explorer", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "TextInputHost",
         "LockApp", "SystemSettings", "ApplicationFrameHost", "Taskmgr", "dwm",
+        "ShellHost", "ShellAppRuntime", "PickerHost", "OpenWith", "CredentialUIBroker", "consent", "LogonUI",
+        "SecurityHealthSystray", "UserOOBEBroker", "SystemSettingsAdminFlows", "smartscreen", "WindowsInternal.ComposableShell.Experiences.TextInput.InputApp",
         "steam", "steamwebhelper", "EpicGamesLauncher", "EpicWebHelper", "GalaxyClient", "EADesktop",
         "UbisoftConnect", "upc", "UplayWebCore", "Battle.net", "Agent", "EALauncher", "EABackgroundService", "EALocalHostSvc", "XboxPcApp", "GameBar",
         "ArmouryCrate", "ArmouryCrateSE", "ArmouryCrate.UserSessionHelper", "GHelper",
