@@ -202,6 +202,8 @@ public partial class MainWindow : Window
 
             await Task.Run(() => Perf.Backend);
             await Task.Run(LosslessScaling.Restore);
+            await Task.Run(ProcessFreezer.ThawAll);
+            if (_settings.ConsoleSleep) _settings.StandbyBackup = PowerService.ConsoleStandby(true, _settings.StandbyBackup);
             ApplySavedHardwareSettings();
             _ = DetectStoresAsync();
             _ = InitRadiosAsync();

@@ -10,6 +10,7 @@ public partial class MainWindow
     private const int WmPowerBroadcast = 0x0218;
     private const int PbtApmSuspend = 0x4, PbtApmResumeSuspend = 0x7, PbtApmResumeAutomatic = 0x12, PbtPowerSettingChange = 0x8013;
     private static Guid ConsoleDisplayState = new("6FE69556-704A-47A0-8F24-C28D936FDA47");
+    private static Guid PowerSource = new("5D3E9A59-E9D5-4B00-A6BD-FF34FF516548");
 
     private bool _asleep;
     private int _sleepGamePid;
@@ -24,6 +25,7 @@ public partial class MainWindow
             if (handle == IntPtr.Zero) return;
             HwndSource.FromHwnd(handle)?.AddHook(PowerHook);
             RegisterPowerSettingNotification(handle, ref ConsoleDisplayState, 0);
+            RegisterPowerSettingNotification(handle, ref PowerSource, 0);
         }
         catch (Exception ex) { Diagnostics.Write($"Energía: {ex.Message}"); }
     }
@@ -47,6 +49,8 @@ public partial class MainWindow
                     if (setting.Data == 0) OnSleep();
                     else if (setting.Data == 1) OnWake();
                 }
+                else if (setting.PowerSetting == PowerSource && setting.Data == 0)
+                    ApplyChargeLimit("cargador conectado");
                 break;
         }
         return IntPtr.Zero;
@@ -72,6 +76,36 @@ public partial class MainWindow
         }
         catch { }
         Diagnostics.Write(_sleepGamePid != 0 ? $"Suspensión con el juego {_sleepGamePid} delante" : "Suspensión");
+        FreezeGames();
+    }
+
+    private void SleepNow()
+    {
+        FreezeGames();
+        PowerService.Sleep(_settings.ConsoleSleep);
+        var check = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        check.Tick += (_, _) =>
+        {
+            check.Stop();
+            if (!_asleep && ProcessFreezer.Any) ProcessFreezer.ThawAll();
+        };
+        check.Start();
+    }
+
+    private void FreezeGames()
+    {
+        if (!_settings.ConsoleSleep || ProcessFreezer.Any) return;
+        try
+        {
+            var roots = new List<int>();
+            if (_runningPid != 0 && IsAlive(_runningPid)) roots.Add(_runningPid);
+            if (_sleepGamePid != 0) roots.Add(_sleepGamePid);
+            roots.RemoveAll(ForegroundTracker.IsLauncherProcess);
+            if (roots.Count == 0) return;
+            int n = ProcessFreezer.Freeze(roots);
+            Diagnostics.Write($"Suspensión: {n} procesos del juego congelados");
+        }
+        catch (Exception ex) { Diagnostics.Write($"Suspensión: {ex.Message}"); }
     }
 
     private void OnWake()
@@ -84,7 +118,9 @@ public partial class MainWindow
             _sessionSleepAt = null;
         }
         Diagnostics.Write("Reanudación");
+        if (ProcessFreezer.Any) ProcessFreezer.ThawAll();
         AllyButtons.EnsureRunning();
+        ApplyChargeLimit("reanudación");
         if (_sleepGamePid != 0) _ = ReturnToGameAfterWakeAsync(_sleepGamePid, _sleepGameWindow, ++_wakeGen);
     }
 

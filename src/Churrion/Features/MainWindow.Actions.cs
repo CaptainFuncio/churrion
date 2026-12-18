@@ -114,9 +114,26 @@ public partial class MainWindow
 
     private void ApplySavedHardwareSettings()
     {
-        var b = Perf.Backend;
+        ApplyChargeLimit("inicio");
+        _ = ReapplyChargeLimitAsync();
+    }
 
-        if (_settings.ChargeLimit80 && b.SupportsChargeLimit) b.SetChargeLimit(80);
+    private async Task ReapplyChargeLimitAsync()
+    {
+        foreach (var wait in new[] { 15, 45, 120 })
+        {
+            await Task.Delay(TimeSpan.FromSeconds(wait));
+            ApplyChargeLimit(null);
+        }
+    }
+
+    private void ApplyChargeLimit(string? reason)
+    {
+        var b = Perf.Backend;
+        if (!b.SupportsChargeLimit) return;
+        int limit = _settings.ChargeLimit80 ? 80 : 100;
+        bool ok = b.SetChargeLimit(limit);
+        if (reason != null || !ok) Diagnostics.Write($"Límite de carga {limit} % ({reason ?? "reintento"}): {(ok ? "aplicado" : "falló")}");
     }
 
     private void ApplyGameProfile(GameEntry g)

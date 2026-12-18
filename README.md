@@ -4,15 +4,15 @@ A console-style game launcher for Windows handhelds. Churrion replaces the deskt
 
 Built and tested on the ROG Ally X. It works on any Windows 11 handheld or PC with an XInput controller: ROG Ally / Xbox Ally, Legion Go, MSI Claw, Steam Deck on Windows, Zotac Zone, AYANEO, GPD, OneXPlayer and others.
 
-![Home](docs/screenshots/home.jpg)
+![Home](docs/screenshots/home.png)
 
 ## Screenshots
 
 | Library | Game details |
 |---|---|
-| ![Library with a tab per store, including PC Game Pass](docs/screenshots/library.jpg) | ![Game details with playtime, achievements and screenshots](docs/screenshots/details.jpg) |
+| ![Library with a tab per store, including PC Game Pass](docs/screenshots/library.png) | ![Game details with playtime, achievements and screenshots](docs/screenshots/details.png) |
 | **Control center** | **Menu** |
-| ![Control center with quick toggles, refresh rate and volume](docs/screenshots/control.jpg) | ![Side menu](docs/screenshots/menu.jpg) |
+| ![Control center with quick toggles, refresh rate and volume](docs/screenshots/control.png) | ![Side menu](docs/screenshots/menu.png) |
 
 ## Highlights
 
@@ -30,11 +30,11 @@ Built and tested on the ROG Ally X. It works on any Windows 11 handheld or PC wi
 
 Make Churrion look the way you want. Every change applies instantly, and the menu shows a live preview that highlights exactly which part of the screen you are changing.
 
-![Customize menu with live preview](docs/screenshots/customize.jpg)
+![Customize menu with live preview](docs/screenshots/customize.png)
 
 | Wide layout | Deck animation with the Sakura theme |
 |---|---|
-| ![Wide home layout with landscape cards](docs/screenshots/layout-wide.jpg) | ![Deck focus animation with the Sakura theme](docs/screenshots/deck-sakura.jpg) |
+| ![Wide home layout with landscape cards](docs/screenshots/layout-wide.png) | ![Deck focus animation with the Sakura theme](docs/screenshots/deck-sakura.png) |
 
 - **Style.** Themes, light and dark mode, accent color, corner style, text size and panel opacity.
 - **Home layout.** Classic, Compact, Large or Wide cards, with adjustable size, spacing, row position and fine-grained row height.

@@ -1022,5 +1022,7 @@ public static class L
         ["Informar de un problema o sugerencia"] = "Report a problem or suggestion",
         ["Escanea el código con el móvil para abrir un issue en GitHub. Cuéntanos qué ha pasado o qué te gustaría ver en Churrion."] = "Scan the code with your phone to open an issue on GitHub. Tell us what happened or what you would like to see in Churrion.",
         ["Hecho"] = "Done",
+        ["Suspensión de consola"] = "Console sleep",
+        ["El juego se congela al suspender y la consola no se despierta sola"] = "The game freezes when you sleep and the console won't wake up on its own",
     };
 }

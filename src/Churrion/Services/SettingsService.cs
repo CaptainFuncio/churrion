@@ -16,6 +16,8 @@ public class AppSettings
     public bool ShowHidden { get; set; }
 
     public bool ChargeLimit80 { get; set; }
+    public bool ConsoleSleep { get; set; } = true;
+    public string? StandbyBackup { get; set; }
     [JsonIgnore] public string SteamApiKey { get; set; } = "";
     public string SteamApiKeyEnc { get; set; } = "";
     [JsonIgnore] public string XboxRefresh { get; set; } = "";

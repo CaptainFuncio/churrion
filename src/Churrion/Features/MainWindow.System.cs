@@ -262,6 +262,16 @@ public partial class MainWindow
             items.Add(new("\uE83F", L.T("Este equipo no tiene batería"), "", () => { }));
         if (Perf.Backend.SupportsChargeLimit)
             items.Add(new("\uE83F", L.T("Limitar carga al 80 %"), YesNo(_settings.ChargeLimit80), ToggleCharge));
+        items.Add(new("\uE708", L.T("Suspensión de consola"), YesNo(_settings.ConsoleSleep), ToggleConsoleSleep));
+    }
+
+    private void ToggleConsoleSleep()
+    {
+        _settings.ConsoleSleep = !_settings.ConsoleSleep;
+        _settings.StandbyBackup = PowerService.ConsoleStandby(_settings.ConsoleSleep, _settings.StandbyBackup);
+        SettingsService.Save(_settings);
+        if (_settings.ConsoleSleep) ShowToast(L.T("El juego se congela al suspender y la consola no se despierta sola"));
+        RefreshPopup();
     }
 
     private void BuildPowerItems(List<MenuEntry> items)
@@ -279,7 +289,7 @@ public partial class MainWindow
         }
         items.Add(new("\uE708", L.T("Suspender"), "", () =>
             AskConfirm("sleep", "\uE708", L.T("¿Suspender la consola?"), L.T("Los juegos abiertos se quedan en pausa hasta que vuelvas."),
-                L.T("Suspender"), () => { ClosePopup(); AfterPowerSound(PowerService.Sleep); }, allowSkip: true)));
+                L.T("Suspender"), () => { ClosePopup(); AfterPowerSound(SleepNow); }, allowSkip: true)));
         items.Add(new("\uE777", L.T("Reiniciar"), "", () =>
             AskConfirm("restart", "\uE777", L.T("¿Reiniciar la consola?"), L.T("Se cerrarán todas las aplicaciones y juegos abiertos."),
                 L.T("Reiniciar"), () => AfterPowerSound(PowerService.Restart), allowSkip: true)));
