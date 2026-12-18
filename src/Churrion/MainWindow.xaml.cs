@@ -404,7 +404,7 @@ public partial class MainWindow : Window
         {
             int level = Math.Clamp(p / 10, 0, 10);
             int glyph = charging
-                ? (level == 10 ? 0xE83E : 0xE85A + level)
+                ? (level >= 9 ? 0xE83E : 0xE85A + level)
                 : (level == 10 ? 0xE83F : 0xE850 + level);
             BatteryIcon.Text = ((char)glyph).ToString();
             if (!charging && p <= 15) BatteryIcon.Foreground = WarnBrush;

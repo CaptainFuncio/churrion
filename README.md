@@ -4,6 +4,16 @@ A console-style game launcher for Windows handhelds. Churrion replaces the deskt
 
 Built and tested on the ROG Ally X. It works on any Windows 11 handheld or PC with an XInput controller: ROG Ally / Xbox Ally, Legion Go, MSI Claw, Steam Deck on Windows, Zotac Zone, AYANEO, GPD, OneXPlayer and others.
 
+![Home](docs/screenshots/home.jpg)
+
+## Screenshots
+
+| Library | Game details |
+|---|---|
+| ![Library with a tab per store, including PC Game Pass](docs/screenshots/library.jpg) | ![Game details with playtime, achievements and screenshots](docs/screenshots/details.jpg) |
+| **Control center** | **Menu** |
+| ![Control center with quick toggles, refresh rate and volume](docs/screenshots/control.jpg) | ![Side menu](docs/screenshots/menu.jpg) |
+
 ## Highlights
 
 - **One library for every store.** Steam, Epic Games, GOG, Xbox / Microsoft Store, EA app, Ubisoft Connect, Battle.net and any executable you add yourself.
@@ -75,6 +85,7 @@ src/Churrion/            The app (WPF, .NET 8)
 src/Churrion.Setup/      ChurrionSetup, the installer that wraps the MSIX package
 packaging/msix/          Package manifest, capability file and package assets
 branding/                Logo and icon sources
+docs/screenshots/        Screenshots used in this README
 Churrion.sln             Solution with both projects
 ```
 
@@ -88,7 +99,7 @@ English and Spanish. Strings live in `Services/Loc.cs`.
 
 ## Disclaimer
 
-Churrion is an independent project and is not affiliated with, endorsed by or sponsored by Valve, Epic Games, GOG, Microsoft, Electronic Arts, Ubisoft, Blizzard, ASUS or any other company mentioned. All trademarks belong to their respective owners.
+Churrion is an independent project and is not affiliated with, endorsed by or sponsored by Valve, Epic Games, GOG, Microsoft, Electronic Arts, Ubisoft, Blizzard, ASUS or any other company mentioned. All trademarks and game artwork shown in the screenshots belong to their respective owners.
 
 ## License
 

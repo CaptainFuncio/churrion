@@ -15,12 +15,11 @@ public partial class MainWindow
     private sealed class ToastItem
     {
         public Border Card = null!;
-        public Border Host = null!;
+        public Controls.GlassPanel Host = null!;
         public Border Art = null!;
         public Border Badge = null!;
         public TextBlock Icon = null!, Title = null!, Sub = null!, ActText = null!;
         public StackPanel ActRow = null!;
-        public TranslateTransform Shift = null!;
         public DispatcherTimer Timer = null!;
         public TimeSpan Life;
         public bool Status;
@@ -123,11 +122,6 @@ public partial class MainWindow
             if (_toastFocus >= 0) _toastFocus++;
             item.Host.Opacity = 0;
             item.Host.BeginAnimation(OpacityProperty, Anim(1, 200));
-            item.Shift.X = Customization.ReducedMotion ? 0 : 70;
-            item.Shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, Motion.T(Customization.ReducedMotion ? 1 : 380))
-            {
-                EasingFunction = Motion.Out
-            });
             while (_toasts.Count > MaxToasts)
             {
                 var old = _toasts.LastOrDefault(t => _toasts.IndexOf(t) != _toastFocus) ?? _toasts[^1];
@@ -140,6 +134,7 @@ public partial class MainWindow
         }
         PaintToastFocus();
         UpdateMainHints();
+        ScheduleGlass();
     }
 
     private ToastItem BuildToast()
@@ -147,7 +142,6 @@ public partial class MainWindow
         var item = new ToastItem();
         item.Timer = new DispatcherTimer();
         item.Timer.Tick += (_, _) => { item.Timer.Stop(); CloseToast(item); };
-        item.Shift = new TranslateTransform();
 
         item.Art = new Border { Width = 54, Height = 78, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center };
         item.Icon = new TextBlock { Style = (Style)FindResource("Icon"), FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -183,15 +177,16 @@ public partial class MainWindow
 
         item.Card = new Border
         {
-            CornerRadius = new CornerRadius(18), Padding = new Thickness(16, 16, 16, 16),
-            MinWidth = 380, MaxWidth = 760, BorderThickness = new Thickness(1), Cursor = Cursors.Hand, Child = row
+            CornerRadius = new CornerRadius(18), Padding = new Thickness(16, 16, 16, 16), Background = Brushes.Transparent,
+            BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(Motion.Ring), Cursor = Cursors.Hand, Child = row
         };
-        item.Host = new Border
+        item.Host = new Controls.GlassPanel
         {
-            Child = item.Card, Margin = new Thickness(0, 0, 0, 12), HorizontalAlignment = HorizontalAlignment.Right, RenderTransform = item.Shift
+            Content = item.Card, CornerRadius = new CornerRadius(18), Margin = new Thickness(0, 0, 0, 12),
+            MinWidth = 380, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Right, BorderThickness = new Thickness(1)
         };
-        item.Card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
-        item.Card.SetResourceReference(Border.BorderBrushProperty, "PanelEdgeBrush");
+        item.Host.SetResourceReference(Control.BackgroundProperty, "PanelBrush");
+        item.Host.SetResourceReference(Control.BorderBrushProperty, "PanelEdgeBrush");
         item.Card.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
@@ -226,14 +221,17 @@ public partial class MainWindow
         }
         var card = item.Host;
         if (!animate || Customization.ReducedMotion)
+        {
             ToastStack.Children.Remove(card);
+            ScheduleGlass();
+        }
         else
         {
             card.IsHitTestVisible = false;
-            var fade = Anim(0, 220);
-            fade.Completed += (_, _) => ToastStack.Children.Remove(card);
+            if (Controls.GlassPanel.Live.Remove(card)) ScheduleGlass();
+            var fade = Anim(0, 160);
+            fade.Completed += (_, _) => { ToastStack.Children.Remove(card); ScheduleGlass(); };
             card.BeginAnimation(OpacityProperty, fade);
-            item.Shift.BeginAnimation(TranslateTransform.XProperty, Anim(60, 220, EasingMode.EaseIn));
         }
         PaintToastFocus();
         UpdateMainHints();
@@ -267,7 +265,12 @@ public partial class MainWindow
 
     private void PaintToastFocus()
     {
-        for (int i = 0; i < _toasts.Count; i++) FocusFx.Apply(_toasts[i].Card, i == _toastFocus, "toast", _toasts[i]);
+        for (int i = 0; i < _toasts.Count; i++)
+        {
+            var card = _toasts[i].Card;
+            if (i == _toastFocus) card.SetResourceReference(Border.BorderBrushProperty, "RingBrush");
+            else card.BorderBrush = Brushes.Transparent;
+        }
     }
 
     private void HandleToastInput(PadButton b)
