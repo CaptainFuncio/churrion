@@ -1,0 +1,1994 @@
+﻿<Window x:Class="HandheldLauncher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:HandheldLauncher.Controls"
+        Title="Churrion"
+        WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
+        Background="{DynamicResource ThemeDeep}" Foreground="{DynamicResource InkBrush}"
+        Stylus.IsPressAndHoldEnabled="False" Stylus.IsFlicksEnabled="False"
+        PreviewTouchDown="Window_PreviewTouchDown"
+        PreviewTouchUp="Window_PreviewTouchUp"
+        PreviewTouchMove="Window_PreviewTouchMove"
+        LostTouchCapture="Window_LostTouchCapture"
+        FontFamily="{StaticResource AppFont}"
+        TextOptions.TextFormattingMode="Ideal"
+        PreviewKeyDown="Window_PreviewKeyDown" PreviewTextInput="Window_PreviewTextInput">
+
+    <Window.Resources>
+        <Style x:Key="NavTab" TargetType="Border">
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource ItemRadius}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Ink1F}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TopIcon" TargetType="Border">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="MinWidth" Value="52"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource TopIconRadius}"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Ink1F}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="MiniBar" TargetType="ProgressBar">
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="1"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" CornerRadius="4" Background="{TemplateBinding Foreground}" Opacity="0.22"/>
+                            <Border x:Name="PART_Indicator" CornerRadius="4" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MenuItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" CornerRadius="8" Margin="0,1" Background="Transparent" BorderThickness="3" BorderBrush="Transparent"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="Sc"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Ink14}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FocusBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource FocusTextBrush}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.26">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.26">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16"/>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                    <Setter Property="IsEnabled" Value="False"/>
+                    <Setter Property="Focusable" Value="False"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="MenuRowTemplate">
+            <Grid>
+                <TextBlock x:Name="HeaderText" Text="{Binding Label}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold"
+                           Typography.Capitals="AllSmallCaps" Foreground="{DynamicResource AccentBrush}"
+                           Margin="16,24,0,8" Visibility="Collapsed"/>
+                <Grid x:Name="Row" Height="60" Margin="8,0,16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="58"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="IconTile" Width="40" Height="40" CornerRadius="{DynamicResource TileRadius}" Background="{DynamicResource Ink17}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Grid>
+                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="18" HorizontalAlignment="Center"/>
+                            <Image Source="{Binding Image}" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="LabelText" Text="{Binding Label}" FontSize="{StaticResource FontBody}" TextTrimming="CharacterEllipsis"/>
+                        <Border x:Name="BarHit" Background="Transparent" Margin="0,1,0,-10" Padding="0,8,0,8"
+                                Visibility="Collapsed" PreviewMouseLeftButtonDown="Bar_MouseDown">
+                            <ProgressBar x:Name="BarView" Style="{StaticResource MiniBar}" Value="{Binding BarValue, Mode=OneWay}"
+                                         IsHitTestVisible="False"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="{StaticResource FontCaption}" Opacity="0.7"
+                               VerticalAlignment="Center" Margin="8,0,0,0" MaxWidth="210" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Chevron" Grid.Column="3" Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="13"
+                               Opacity="0.6" Margin="16,0,0,0" Visibility="Collapsed"/>
+                </Grid>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                    <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="HeaderText" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsLink}" Value="True">
+                    <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Expanded}" Value="False">
+                    <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/>
+                    <Setter TargetName="LabelText" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Expanded}" Value="True">
+                    <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Chevron" Property="Text" Value="&#xE70E;"/>
+                    <Setter TargetName="LabelText" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Indent}" Value="True">
+                    <Setter TargetName="Row" Property="Margin" Value="44,0,16,0"/>
+                    <Setter TargetName="Row" Property="Height" Value="54"/>
+                    <Setter TargetName="IconTile" Property="Background" Value="Transparent"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Bar, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                    <Setter TargetName="BarHit" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter TargetName="IconTile" Property="Background" Value="#1A000000"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+
+        <Thickness x:Key="ConsoleItemMargin">8,3</Thickness>
+        <Visibility x:Key="HeaderMarkVisibility">Visible</Visibility>
+        <Visibility x:Key="HeaderLineVisibility">Collapsed</Visibility>
+        <Thickness x:Key="HeaderTextMargin">8,0,0,0</Thickness>
+        <SolidColorBrush x:Key="RowIconFocusBrush" Color="#1F000000"/>
+        <SolidColorBrush x:Key="RowChipFocusBrush" Color="#17000000"/>
+        <Thickness x:Key="ConsoleTileMargin">16,8</Thickness>
+        <Style x:Key="ConsoleItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" CornerRadius="{DynamicResource ItemRadius}" Margin="{DynamicResource ConsoleItemMargin}" Background="Transparent" BorderThickness="3"
+                                BorderBrush="Transparent" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="Sc"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Ink12}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FocusBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource FocusTextBrush}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.26">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.26">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16"/>
+                                            <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Tiles, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="Transparent"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent"/>
+                                <Setter TargetName="Bd" Property="Margin" Value="{DynamicResource ConsoleTileMargin}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                    <Setter Property="IsEnabled" Value="False"/>
+                    <Setter Property="Focusable" Value="False"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="RailItem" TargetType="ListBoxItem" BasedOn="{StaticResource ConsoleItem}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Grid x:Name="Host" Margin="16,2,16,2">
+                            <Border x:Name="Bd" CornerRadius="{DynamicResource ItemRadius}" Background="Transparent"/>
+                            <ContentPresenter Margin="16,0,0,0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Ink12}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RailFocusBrush}"/>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Tiles, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="Transparent"/>
+                                <Setter TargetName="Host" Property="Margin" Value="{DynamicResource ConsoleTileMargin}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="Transparent"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="ConsoleRowTemplate">
+            <Grid>
+                <DockPanel x:Name="HeaderPanel" Margin="8,24,0,8" Visibility="Collapsed">
+                    <Rectangle Width="4" Height="16" RadiusX="2" RadiusY="2" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                               Visibility="{DynamicResource HeaderMarkVisibility}"/>
+                    <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
+                               Opacity="0.75" Margin="{DynamicResource HeaderTextMargin}" VerticalAlignment="Center"/>
+                    <Rectangle Height="1" Fill="{DynamicResource Ink1A}" VerticalAlignment="Center" Margin="16,0,8,0"
+                               Visibility="{DynamicResource HeaderLineVisibility}"/>
+                </DockPanel>
+                <ItemsControl x:Name="TilesPanel" ItemsSource="{Binding Tiles}" Visibility="Collapsed" Focusable="False" Margin="0,4">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding TileColumns}"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Tile" Height="116" Margin="5" Padding="16,16" CornerRadius="{DynamicResource TileRadius}"
+                                    Background="{DynamicResource TileFill}" BorderThickness="3" BorderBrush="Transparent" Cursor="Hand" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <ScaleTransform/>
+                                </Border.RenderTransform>
+                                <Grid>
+                                    <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="24" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                    <TextBlock x:Name="BigText" Text="{Binding Big}" FontSize="{StaticResource FontSubtitle}" FontWeight="Bold" VerticalAlignment="Center"
+                                               Margin="0,0,0,8" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                                    <StackPanel VerticalAlignment="Bottom">
+                                        <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding State}" FontSize="{StaticResource FontCaption}" Opacity="0.72" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Big, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                                    <Setter TargetName="Tile" Property="Height" Value="200"/>
+                                    <Setter TargetName="Tile" Property="Padding" Value="20,18"/>
+                                    <Setter TargetName="BigText" Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding On}" Value="True">
+                                    <Setter TargetName="Tile" Property="Background" Value="{DynamicResource InkF2}"/>
+                                    <Setter TargetName="Tile" Property="TextElement.Foreground" Value="{DynamicResource InkInverseBrush}"/>
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding Focused}" Value="True"/>
+                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="Tile" Property="Background" Value="{DynamicResource FocusBrush}"/>
+                                    <Setter TargetName="Tile" Property="TextElement.Foreground" Value="{DynamicResource FocusTextBrush}"/>
+                                    <MultiDataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Tile" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="1" To="1" Duration="0:0:0.26">
+                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetName="Tile" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1" To="1" Duration="0:0:0.26">
+                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </MultiDataTrigger.EnterActions>
+                                    <MultiDataTrigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Tile" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+                                                <DoubleAnimation Storyboard.TargetName="Tile" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </MultiDataTrigger.ExitActions>
+                                </MultiDataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid x:Name="Row" Height="74" Margin="8,0,16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="66"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="IconTile" Width="50" Height="50" CornerRadius="{DynamicResource TileRadius}" Background="{DynamicResource RowIconBrush}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Grid>
+                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="21" HorizontalAlignment="Center"/>
+                            <Image Source="{Binding Image}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="LabelText" Text="{Binding Label}" FontSize="{StaticResource FontBody}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                        <Border x:Name="BarHit" Background="Transparent" Margin="0,1,0,-10" Padding="0,8,0,8"
+                                Visibility="Collapsed" PreviewMouseLeftButtonDown="Bar_MouseDown">
+                            <ProgressBar Style="{StaticResource MiniBar}" Value="{Binding BarValue, Mode=OneWay}" IsHitTestVisible="False"/>
+                        </Border>
+                    </StackPanel>
+                    <Border x:Name="DetailChip" Grid.Column="2" CornerRadius="{DynamicResource SmallRadius}" Background="{DynamicResource Ink1C}" Padding="8,5"
+                            Margin="8,0,0,0" VerticalAlignment="Center" MaxWidth="300">
+                        <TextBlock Text="{Binding Detail}" FontSize="{StaticResource FontCaption}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                    </Border>
+                    <Border x:Name="Switch" Grid.Column="2" Width="58" Height="32" CornerRadius="16" Background="{DynamicResource Ink33}" Margin="8,0,0,0"
+                            VerticalAlignment="Center" Visibility="Collapsed">
+                        <Border x:Name="SwitchKnob" Width="24" Height="24" CornerRadius="12" Background="{DynamicResource InkE6}" HorizontalAlignment="Left" Margin="4,0"/>
+                    </Border>
+                    <TextBlock x:Name="Chevron" Grid.Column="3" Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="14"
+                               Opacity="0.6" Margin="16,0,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="Spinner" Grid.Column="3" Style="{StaticResource Icon}" Text="&#xE895;" FontSize="18"
+                               Margin="16,0,0,0" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                        <TextBlock.RenderTransform>
+                            <RotateTransform/>
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                </Grid>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                    <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="HeaderPanel" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tiles, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                    <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="TilesPanel" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Detail}" Value="">
+                    <Setter TargetName="DetailChip" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Detail}" Value="{x:Null}">
+                    <Setter TargetName="DetailChip" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding SwitchOn}" Value="False">
+                    <Setter TargetName="DetailChip" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Switch" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding SwitchOn}" Value="True">
+                    <Setter TargetName="DetailChip" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Switch" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Switch" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                    <Setter TargetName="SwitchKnob" Property="HorizontalAlignment" Value="Right"/>
+                    <Setter TargetName="SwitchKnob" Property="Background" Value="White"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsLink}" Value="True">
+                    <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Bar, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                    <Setter TargetName="BarHit" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Expanded}" Value="False">
+                    <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/>
+                    <Setter TargetName="LabelText" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Expanded}" Value="True">
+                    <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Chevron" Property="Text" Value="&#xE70E;"/>
+                    <Setter TargetName="LabelText" Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Indent}" Value="True">
+                    <Setter TargetName="Row" Property="Margin" Value="40,0,18,0"/>
+                    <Setter TargetName="Row" Property="Height" Value="62"/>
+                    <Setter TargetName="IconTile" Property="Background" Value="Transparent"/>
+                    <Setter TargetName="IconTile" Property="Width" Value="40"/>
+                    <Setter TargetName="LabelText" Property="FontSize" Value="19"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Busy}" Value="True">
+                    <Setter TargetName="Chevron" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Spinner" Property="Visibility" Value="Visible"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="SpinBusy">
+                            <Storyboard RepeatBehavior="Forever">
+                                <DoubleAnimation Storyboard.TargetName="Spinner" Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                 From="0" To="360" Duration="0:0:1"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="SpinBusy"/>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter TargetName="IconTile" Property="Background" Value="{DynamicResource RowIconFocusBrush}"/>
+                    <Setter TargetName="DetailChip" Property="Background" Value="{DynamicResource RowChipFocusBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <LinearGradientBrush x:Key="GridShade" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#00000000" Offset="0"/>
+            <GradientStop Color="#B3000000" Offset="1"/>
+        </LinearGradientBrush>
+
+        <DataTemplate x:Key="GridCellTemplate">
+            <Grid x:Name="Root" Width="{DynamicResource GridCardWidth}" Height="{DynamicResource GridCardHeight}" Margin="{DynamicResource GridCardMargin}" Cursor="Hand" Background="Transparent"
+                  RenderTransformOrigin="0.5,0.5" MouseLeftButtonUp="GridCell_Click" Tag="{Binding}">
+                <Grid.CacheMode>
+                    <BitmapCache RenderAtScale="1.1"/>
+                </Grid.CacheMode>
+                <Grid.RenderTransform>
+                    <ScaleTransform/>
+                </Grid.RenderTransform>
+                <Grid x:Name="Ring" Opacity="0" Visibility="{DynamicResource CardRingVisibility}">
+                    <Border Margin="-12" CornerRadius="{DynamicResource RingOuterRadius}" BorderThickness="6" BorderBrush="{DynamicResource RingGlowBrush}"/>
+                    <Border Margin="-6" CornerRadius="{DynamicResource RingInnerRadius}" BorderThickness="3" BorderBrush="{DynamicResource RingBrush}"/>
+                </Grid>
+                <Border x:Name="Placeholder" CornerRadius="{DynamicResource CardRadius}" Background="#2C3242">
+                    <TextBlock x:Name="PlaceholderTitle" Text="{Binding Game.Title}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                               Margin="16" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Opacity="0.85"/>
+                </Border>
+                <Border x:Name="Fallback" CornerRadius="{DynamicResource CardRadius}" Visibility="Collapsed" Background="{DynamicResource CardFallbackBrush}">
+                    <Grid ClipToBounds="True">
+                        <Image Source="{Binding Game.SourceIcon}" Width="170" Height="170" Opacity="0.12"
+                               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-26,-44,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <Border Width="42" Height="42" CornerRadius="11" Background="{DynamicResource Ink26}" BorderBrush="{DynamicResource Ink40}" BorderThickness="1"
+                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,0,0">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7FC;" FontSize="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource InkE6}"/>
+                        </Border>
+                        <TextBlock Text="{Binding Game.Title}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="110"
+                                   VerticalAlignment="Bottom" Margin="16,0,16,48" FontSize="{StaticResource FontBody}" FontWeight="Bold"
+                                   LineHeight="26" LineStackingStrategy="BlockLineHeight"/>
+                    </Grid>
+                </Border>
+                <Grid x:Name="Loading" Visibility="Collapsed" IsHitTestVisible="False">
+                    <Border x:Name="Shimmer" CornerRadius="{DynamicResource CardRadius}">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35">
+                                <LinearGradientBrush.RelativeTransform>
+                                    <TranslateTransform X="-1"/>
+                                </LinearGradientBrush.RelativeTransform>
+                                <GradientStop Color="#00FFFFFF" Offset="0.3"/>
+                                <GradientStop Color="#2EFFFFFF" Offset="0.5"/>
+                                <GradientStop Color="#00FFFFFF" Offset="0.7"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                </Grid>
+                <Border CornerRadius="{DynamicResource CardRadius}">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding Game.Cover}" Stretch="UniformToFill"/>
+                    </Border.Background>
+                </Border>
+                <Border Height="84" CornerRadius="{DynamicResource CardBottomRadius}" VerticalAlignment="Bottom" Background="{StaticResource GridShade}"/>
+                <Grid x:Name="DownloadBar" Height="6" VerticalAlignment="Bottom" Margin="8,0,8,6" Visibility="Collapsed" IsHitTestVisible="False">
+                    <Border CornerRadius="3" Background="#59000000"/>
+                    <Border CornerRadius="3" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform ScaleX="{Binding Game.DownloadProgress, FallbackValue=0, TargetNullValue=0}"/>
+                        </Border.RenderTransform>
+                    </Border>
+                </Grid>
+                <TextBlock x:Name="DownloadText" Text="{Binding Game.ProgressText}" Visibility="Collapsed" FontSize="{StaticResource FontCaption}"
+                           FontWeight="SemiBold" Margin="16,0,0,16" VerticalAlignment="Bottom" HorizontalAlignment="Left"/>
+                <Image Source="{Binding Game.SourceIcon}" Width="24" Height="24" Margin="0,0,8,8" Visibility="{DynamicResource StoreBadgeVisibility}"
+                       HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <Border x:Name="StateInstalled" Visibility="Collapsed" Width="16" Height="16" CornerRadius="8" Background="#FF6FDC8C"
+                        BorderBrush="#E608090C" BorderThickness="3" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" IsHitTestVisible="False"/>
+                <Border x:Name="StateAvailable" Visibility="Collapsed" Width="34" Height="34" CornerRadius="17" Background="#D908090C"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" IsHitTestVisible="False">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <Border x:Name="SizeBadge" Visibility="Collapsed" CornerRadius="10" Background="#D908090C" Padding="8,4"
+                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8,0,0,8" IsHitTestVisible="False">
+                    <TextBlock Text="{Binding SizeText}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold"/>
+                </Border>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Game.CoverState}" Value="Loading">
+                    <Setter TargetName="Loading" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="PlaceholderTitle" Property="Opacity" Value="0.3"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="GridSpin">
+                            <Storyboard RepeatBehavior="Forever">
+                                <DoubleAnimation Storyboard.TargetName="Shimmer"
+                                                 Storyboard.TargetProperty="(Border.Background).(Brush.RelativeTransform).(TranslateTransform.X)"
+                                                 From="-1" To="1" Duration="0:0:1.4"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="GridSpin"/>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Game.ProgressText, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                    <Setter TargetName="DownloadText" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding SizeText, Converter={x:Static c:NullToFalse.Instance}}" Value="True">
+                    <Setter TargetName="SizeBadge" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowState}" Value="True"/>
+                        <Condition Binding="{Binding Installed}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="StateInstalled" Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowState}" Value="True"/>
+                        <Condition Binding="{Binding Installed}" Value="False"/>
+                        <Condition Binding="{Binding Game.ProgressText, Converter={x:Static c:NullToFalse.Instance}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="StateAvailable" Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding Game.CoverState}" Value="Missing">
+                    <Setter TargetName="Fallback" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Placeholder" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                    <Setter TargetName="Ring" Property="Opacity" Value="1"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.06" Duration="0:0:0.26">
+                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.06" Duration="0:0:0.26">
+                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid">
+
+        <Grid x:Name="ContentRoot" ClipToBounds="True">
+            <Grid x:Name="ArtHost" ClipToBounds="True">
+                <Rectangle Fill="{DynamicResource ThemeBg}"/>
+                <Grid x:Name="SlotA" RenderTransformOrigin="0.5,0.45">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="3*"/>
+                        <RowDefinition Height="1*"/>
+                    </Grid.RowDefinitions>
+                    <Image Grid.RowSpan="2" Stretch="UniformToFill" Opacity="0.9" RenderOptions.BitmapScalingMode="Linear"/>
+                    <Image Stretch="UniformToFill" ClipToBounds="True" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="White" Offset="0"/>
+                                <GradientStop Color="White" Offset="0.55"/>
+                                <GradientStop Color="Transparent" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Image.OpacityMask>
+                    </Image>
+                    <Grid Grid.RowSpan="2" IsHitTestVisible="False">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="3*"/>
+                            <RowDefinition Height="1*"/>
+                        </Grid.RowDefinitions>
+                        <Image Grid.RowSpan="2" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Linear"/>
+                        <Image Stretch="UniformToFill" ClipToBounds="True" RenderOptions.BitmapScalingMode="Linear">
+                            <Image.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="White" Offset="0"/>
+                                    <GradientStop Color="White" Offset="0.55"/>
+                                    <GradientStop Color="Transparent" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Image.OpacityMask>
+                        </Image>
+                        <Rectangle Grid.RowSpan="2" Fill="#47000000"/>
+                    </Grid>
+                </Grid>
+                <Grid x:Name="SlotB" RenderTransformOrigin="0.5,0.45" Opacity="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="3*"/>
+                        <RowDefinition Height="1*"/>
+                    </Grid.RowDefinitions>
+                    <Image Grid.RowSpan="2" Stretch="UniformToFill" Opacity="0.9" RenderOptions.BitmapScalingMode="Linear"/>
+                    <Image Stretch="UniformToFill" ClipToBounds="True" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="White" Offset="0"/>
+                                <GradientStop Color="White" Offset="0.55"/>
+                                <GradientStop Color="Transparent" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Image.OpacityMask>
+                    </Image>
+                    <Grid Grid.RowSpan="2" IsHitTestVisible="False">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="3*"/>
+                            <RowDefinition Height="1*"/>
+                        </Grid.RowDefinitions>
+                        <Image Grid.RowSpan="2" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Linear"/>
+                        <Image Stretch="UniformToFill" ClipToBounds="True" RenderOptions.BitmapScalingMode="Linear">
+                            <Image.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="White" Offset="0"/>
+                                    <GradientStop Color="White" Offset="0.55"/>
+                                    <GradientStop Color="Transparent" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Image.OpacityMask>
+                        </Image>
+                        <Rectangle Grid.RowSpan="2" Fill="#47000000"/>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <Rectangle x:Name="HomeShade" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#A6000000" Offset="0"/>
+                        <GradientStop Color="#33000000" Offset="0.45"/>
+                        <GradientStop Color="#00000000" Offset="0.7"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#40000000" Offset="0"/>
+                        <GradientStop Color="#00000000" Offset="0.22"/>
+                        <GradientStop Color="#00000000" Offset="0.42"/>
+                        <GradientStop Color="#B307080B" Offset="0.75"/>
+                        <GradientStop Color="#F207080B" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+
+            <Rectangle x:Name="BgDim" IsHitTestVisible="False" Fill="Black" Opacity="0"/>
+
+            <Grid x:Name="GridLayer" Visibility="Collapsed" Background="{DynamicResource ThemeBg}">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="GridShift"/>
+                </Grid.RenderTransform>
+                <Grid IsHitTestVisible="False">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="13*"/>
+                        <RowDefinition Height="7*"/>
+                    </Grid.RowDefinitions>
+                    <Border x:Name="GridHero" Opacity="0">
+                        <Border.CacheMode>
+                            <BitmapCache/>
+                        </Border.CacheMode>
+                        <Border.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="White" Offset="0.45"/>
+                                <GradientStop Color="Transparent" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.OpacityMask>
+                    </Border>
+                </Grid>
+                <Rectangle IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="{DynamicResource ScrimE6}" Offset="0"/>
+                            <GradientStop Color="{DynamicResource Scrim80}" Offset="0.5"/>
+                            <GradientStop Color="{DynamicResource Scrim26}" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Viewbox Stretch="Uniform">
+                    <Grid Width="1920" Height="1080">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Margin="96,128,96,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="SearchField" Width="720" Height="64" CornerRadius="32" Background="{DynamicResource Ink1A}" BorderThickness="3"
+                                        BorderBrush="Transparent" Padding="24,0" Margin="0,0,24,0" Cursor="Hand" Visibility="Collapsed"
+                                        MouseLeftButtonUp="SearchField_Click">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock x:Name="SearchFieldIcon" Style="{StaticResource Icon}" Text="&#xE721;" FontSize="20" Opacity="0.8" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SearchFieldText" FontSize="{StaticResource FontBody}" Margin="16,0,0,0" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="560"/>
+                                        <Border x:Name="SearchCaret" Width="2" Height="30" Margin="4,0,0,0" Background="{DynamicResource AccentBrush}"
+                                                VerticalAlignment="Center" Visibility="Collapsed"/>
+                                        <TextBlock x:Name="SearchFieldAfter" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="560"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="LT" FontSize="11"/></Border>
+                                <Border CornerRadius="29" Background="{DynamicResource Ink14}" Padding="5" Margin="4,0,8,0">
+                                    <StackPanel x:Name="GridFilterChips" Orientation="Horizontal"/>
+                                </Border>
+                                <Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="RT" FontSize="11"/></Border>
+                            </StackPanel>
+                            <TextBlock x:Name="GridCount" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource FontBody}" Opacity="0.65"/>
+                        </Grid>
+                        <StackPanel x:Name="GridInfo" Grid.Row="1" Margin="96,24,96,0" Height="96">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform x:Name="GridInfoShift"/>
+                            </StackPanel.RenderTransform>
+                            <TextBlock x:Name="GridInfoTitle" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="1400"
+                                       HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="GridInfoMeta" FontSize="{StaticResource FontBody}" Opacity="0.75" Margin="2,8,0,0" TextTrimming="CharacterEllipsis" MaxWidth="1400"
+                                       HorizontalAlignment="Left"/>
+                        </StackPanel>
+                        <Grid Grid.Row="2" Margin="96,8,96,8">
+                            <StackPanel x:Name="GridTabs" Orientation="Horizontal"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <StackPanel x:Name="GridSorts" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <Border x:Name="GridSearch" Width="330" Height="50"
+                                        CornerRadius="25" Background="{DynamicResource Ink26}" BorderThickness="2" BorderBrush="Transparent"
+                                        Padding="16,0" Cursor="Hand" MouseLeftButtonUp="GridSearch_Click">
+                                    <Grid VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="GridSearchIcon" Style="{StaticResource Icon}" Text="&#xE721;" FontSize="17" Opacity="0.8" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="GridSearchText" FontSize="{StaticResource FontCaption}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" MaxWidth="230"/>
+                                        </StackPanel>
+                                        <Border Style="{StaticResource KeyCap}" Width="26" Height="26" Margin="0" HorizontalAlignment="Right" Opacity="0.7">
+                                            <TextBlock Style="{StaticResource KeyCapText}" Text="Y" FontSize="12"/>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                        <ListBox x:Name="GridList" Grid.Row="3" Background="Transparent" BorderThickness="0" Focusable="False"
+                                 Padding="80,16,80,56" Foreground="{DynamicResource InkBrush}"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                 VirtualizingPanel.CacheLength="2,3" VirtualizingPanel.CacheLengthUnit="Item"
+                                 VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True"
+                                 ScrollViewer.VerticalScrollBarVisibility="Hidden" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.PanningMode="VerticalOnly" ScrollViewer.ScrollChanged="GridList_ScrollChanged">
+                            <ListBox.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="Transparent" Offset="0"/>
+                                    <GradientStop Color="White" Offset="0.07"/>
+                                    <GradientStop Color="White" Offset="0.9"/>
+                                    <GradientStop Color="#40FFFFFF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </ListBox.OpacityMask>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock x:Name="RowHeader" Text="{Binding Header}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Opacity="0.75"
+                                                   Margin="16,8,0,0" Typography.Capitals="AllSmallCaps"/>
+                                        <ItemsControl ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource GridCellTemplate}" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Header}" Value="{x:Null}">
+                                            <Setter TargetName="RowHeader" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <c:EmptyState x:Name="GridEmpty" Grid.Row="3"/>
+                        <StackPanel x:Name="GridHints" Grid.Row="4" Orientation="Horizontal" Margin="88,0,0,32" Height="48">
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border><TextBlock x:Name="GridAHint" Style="{StaticResource HintText}" Text="Instalar"/>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="X"/></Border><TextBlock x:Name="GridXHint" Style="{StaticResource HintText}" Text="Opciones"/>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="Y"/></Border><TextBlock x:Name="GridYHint" Style="{StaticResource HintText}" Text="Buscar"/>
+                            <Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="LT RT" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Filtro"/>
+                            <Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="LB" FontSize="11"/></Border><TextBlock x:Name="GridLbHint" Style="{StaticResource HintText}" Text="Inicio"/>
+                            <Border x:Name="GridRbKey" Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="RB" FontSize="11"/></Border><TextBlock x:Name="GridRbHint" Style="{StaticResource HintText}" Text="Buscar"/>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock Style="{StaticResource HintText}" Text="Volver"/>
+                        </StackPanel>
+                    </Grid>
+                </Viewbox>
+            </Grid>
+
+            <Viewbox Stretch="Uniform">
+                <Grid x:Name="ViewRoot" Width="1920" Height="1080">
+
+                    <Grid x:Name="HomeBody">
+                    <StackPanel x:Name="InfoPanel" Margin="96,152,0,0" Width="1000"
+                                HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <StackPanel.RenderTransform>
+                            <TranslateTransform x:Name="InfoShift"/>
+                        </StackPanel.RenderTransform>
+                        <Border x:Name="InfoStore" HorizontalAlignment="Left" CornerRadius="{DynamicResource SmallRadius}" Background="{DynamicResource Ink29}"
+                                Padding="8,6,16,6" Margin="0,0,0,16" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <Image x:Name="InfoStoreIcon" Width="20" Height="20" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <TextBlock x:Name="InfoStoreText" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource InkE6}"/>
+                            </StackPanel>
+                        </Border>
+                        <Grid x:Name="InfoArt" Height="170" HorizontalAlignment="Left">
+                            <Image x:Name="LogoImage" MaxWidth="560" MaxHeight="210" Stretch="Uniform"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock x:Name="TitleText" Visibility="Collapsed" FontSize="{StaticResource FontDisplay}" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxWidth="1000"
+                                       LineHeight="76" LineStackingStrategy="BlockLineHeight" MaxHeight="152"
+                                       VerticalAlignment="Bottom"/>
+                        </Grid>
+                        <TextBlock x:Name="InfoStatus" FontSize="{StaticResource FontBody}" Foreground="{DynamicResource InkD9}" Margin="2,16,0,0"
+                                   Visibility="Collapsed"/>
+                        <StackPanel x:Name="InfoExtra" Margin="0,24,0,0" Visibility="Collapsed"/>
+                    </StackPanel>
+
+                    <c:EmptyState x:Name="HomeEmpty" Margin="0,40,0,0"/>
+
+                    <Canvas x:Name="HomeSkeleton" IsHitTestVisible="False" Visibility="Collapsed"/>
+
+                    <Canvas x:Name="RowsHost" Margin="0,552,0,0" Height="430" VerticalAlignment="Top"/>
+
+
+                    <Border x:Name="HintBar" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="88,0,0,32" Height="48">
+                        <StackPanel x:Name="HintPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                    </Border>
+
+                    <Border x:Name="RowHint" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent"
+                            Margin="0,0,64,32" Height="48" Cursor="Hand" MouseLeftButtonUp="RowHint_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Opacity="0.85">
+                            <TextBlock x:Name="RowHintIcon" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="RowHintText" FontSize="{StaticResource FontBody}"/>
+                        </StackPanel>
+                    </Border>
+                    </Grid>
+
+                    <StackPanel x:Name="NavBar" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="80,48,0,0">
+                        <Border x:Name="NavHome" Style="{StaticResource NavTab}" MouseLeftButtonUp="TopIcon_Click">
+                            <Grid VerticalAlignment="Stretch">
+                                <TextBlock x:Name="NavHomeText" Text="Inicio" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Border x:Name="NavHomeLine" Height="3" CornerRadius="2" Background="{DynamicResource AccentBrush}"
+                                        VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="NavInstall" Style="{StaticResource NavTab}" MouseLeftButtonUp="TopIcon_Click">
+                            <Grid VerticalAlignment="Stretch">
+                                <TextBlock x:Name="NavInstallText" Text="Biblioteca" FontSize="{StaticResource FontBody}" Opacity="0.72" VerticalAlignment="Center"/>
+                                <Border x:Name="NavInstallLine" Height="3" CornerRadius="2" Background="{DynamicResource AccentBrush}"
+                                        VerticalAlignment="Bottom" Margin="0,0,0,6" Visibility="Hidden"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="NavSearch" Style="{StaticResource NavTab}" MouseLeftButtonUp="TopIcon_Click">
+                            <Grid VerticalAlignment="Stretch">
+                                <StackPanel x:Name="NavSearchBody" Orientation="Horizontal" VerticalAlignment="Center" Opacity="0.72">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="NavSearchText" Text="Buscar" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Border x:Name="NavSearchLine" Height="3" CornerRadius="2" Background="{DynamicResource AccentBrush}"
+                                        VerticalAlignment="Bottom" Margin="0,0,0,6" Visibility="Hidden"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <c:GlassPanel x:Name="TopBar" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,48,0"
+                                  Height="64" CornerRadius="{DynamicResource ItemRadius}" Padding="8,0" Cursor="Hand"
+                                  MouseLeftButtonUp="TopBar_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border x:Name="DownloadsBar" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0,8,0">
+                                <Border x:Name="TopDownloads" Style="{StaticResource TopIcon}" MouseLeftButtonUp="TopIcon_Click" Padding="20,0,24,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="24" Height="26" ClipToBounds="True">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="17" HorizontalAlignment="Center"
+                                                       Foreground="{DynamicResource AccentBrush}">
+                                                <TextBlock.RenderTransform>
+                                                    <TranslateTransform x:Name="DownloadsArrow"/>
+                                                </TextBlock.RenderTransform>
+                                            </TextBlock>
+                                        </Grid>
+                                        <TextBlock x:Name="DownloadsTitle" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" MaxWidth="230" Margin="8,0,0,0"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="DownloadsPercent" FontSize="{StaticResource FontCaption}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+                            <Border x:Name="TopStatus" Style="{StaticResource TopIcon}" MouseLeftButtonUp="TopIcon_Click" Padding="8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="TopPad" Padding="8,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7FC;" FontSize="21" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="PadBattery" Style="{StaticResource Icon}" FontSize="17" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="TopWifi" Padding="8,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="WifiIcon" Style="{StaticResource Icon}" Text="&#xE701;" FontSize="20" VerticalAlignment="Center"/>
+                                </Border>
+                                <Border x:Name="TopBt" Padding="8,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE702;" FontSize="19" VerticalAlignment="Center"/>
+                                </Border>
+                                <Border x:Name="TopPerf" Padding="8,0" VerticalAlignment="Center">
+                                    <Grid VerticalAlignment="Center">
+                                        <TextBlock x:Name="PerfIcon" Style="{StaticResource Icon}" Text="&#xE945;" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <StackPanel x:Name="BatteryPanel" Orientation="Horizontal" Visibility="Collapsed">
+                                            <TextBlock x:Name="BatteryIcon" Style="{StaticResource Icon}" Text="&#xE83F;" FontSize="22"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock x:Name="BatteryText" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                </StackPanel>
+                            </Border>
+                            <Rectangle x:Name="ClockDivider" Width="1" Height="26" Fill="{DynamicResource Ink40}" Margin="8,0"/>
+                            <TextBlock x:Name="ClockText" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,16,0"/>
+                            <Border x:Name="TopProfile" Padding="4" CornerRadius="25" VerticalAlignment="Center" Cursor="Hand"
+                                    MouseLeftButtonUp="TopIcon_Click">
+                                <Grid Width="42" Height="42">
+                                    <Ellipse>
+                                        <Ellipse.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#FFF2B84B" Offset="0"/>
+                                                <GradientStop Color="#FFD9772B" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                    <TextBlock x:Name="ProfileInitial" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#FF1A1208"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Ellipse x:Name="ProfileAvatar" Visibility="Collapsed"/>
+                                </Grid>
+                            </Border>
+                            <Border x:Name="TopPower" Style="{StaticResource TopIcon}" MouseLeftButtonUp="TopIcon_Click" Margin="6,0,2,0">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE7E8;" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                    </c:GlassPanel>
+
+                    <c:GlassPanel x:Name="StatusPeek" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,112,48,0" Width="440"
+                                  Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelEdgeBrush}" BorderThickness="1"
+                                  CornerRadius="{DynamicResource PanelRadius}" Padding="24,24" Visibility="Collapsed" IsHitTestVisible="False">
+                        <StackPanel x:Name="StatusPeekRows"/>
+                    </c:GlassPanel>
+
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="MenuLayer" Visibility="Collapsed">
+            <Border x:Name="MenuDim" Background="#8C000000" MouseLeftButtonDown="MenuDim_MouseDown"/>
+            <Grid x:Name="BackdropMenu" IsHitTestVisible="False">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="3*"/>
+                    <RowDefinition Height="1*"/>
+                </Grid.RowDefinitions>
+                <Rectangle Grid.RowSpan="2" Fill="{DynamicResource ThemeDeep}"/>
+                <Image x:Name="MenuAmbient" Grid.RowSpan="2" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Linear"/>
+                <Image x:Name="MenuSoft" Stretch="UniformToFill" ClipToBounds="True" RenderOptions.BitmapScalingMode="Linear">
+                    <Image.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="White" Offset="0"/>
+                            <GradientStop Color="White" Offset="0.55"/>
+                            <GradientStop Color="Transparent" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Image.OpacityMask>
+                </Image>
+                <Rectangle Grid.RowSpan="2" Fill="#66000000"/>
+            </Grid>
+
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <c:GlassPanel x:Name="MenuPanel" Layer="Menu" Width="660" Margin="16,16,16,104" Backdrop="False"
+                                  Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelEdgeBrush}"
+                                  BorderThickness="1" HorizontalAlignment="Left" CornerRadius="24" Padding="0,40,0,0">
+                        <c:GlassPanel.RenderTransform>
+                            <TranslateTransform x:Name="MenuShift" X="-800"/>
+                        </c:GlassPanel.RenderTransform>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Margin="40,0,40,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Image Source="/Assets/Symbol.png" Width="30" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <TextBlock x:Name="MenuFooter" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="MenuClock" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <StackPanel x:Name="MenuHead" Grid.Row="2" Margin="40,32,40,6">
+                                <TextBlock x:Name="MenuSub" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
+                                           Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="MenuTitle" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                <Border x:Name="MenuPreview" Visibility="Collapsed" Height="352" Margin="-4,16,6,0"
+                                        CornerRadius="{DynamicResource TileRadius}" BorderThickness="1"
+                                        BorderBrush="{DynamicResource PanelEdgeBrush}" Background="#40000000">
+                                    <Grid>
+                                        <Rectangle x:Name="MenuPreviewView" RadiusX="12" RadiusY="12"/>
+                                        <Border x:Name="MenuSketchHost" CornerRadius="12" ClipToBounds="True" Visibility="Collapsed">
+                                            <Viewbox Stretch="Uniform">
+                                                <Canvas x:Name="MenuSketch" Width="1920" Height="1080" ClipToBounds="True"/>
+                                            </Viewbox>
+                                        </Border>
+                                        <Canvas IsHitTestVisible="False">
+                                            <Border x:Name="MenuPreviewMark" BorderThickness="3" BorderBrush="{DynamicResource AccentBrush}"
+                                                    CornerRadius="10" Opacity="0">
+                                                <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="18" ShadowDepth="0" Color="Black" Opacity="0.8"/>
+                                                </Border.Effect>
+                                            </Border>
+                                        </Canvas>
+                                        <Border Background="#B3000000" CornerRadius="8" Padding="8,5,8,5" HorizontalAlignment="Left"
+                                                VerticalAlignment="Bottom" Margin="8" IsHitTestVisible="False">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse x:Name="MenuPreviewDot" Width="8" Height="8" Fill="#FFFF5A5A" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock x:Name="MenuPreviewCaption" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+
+                            <ListBox x:Name="MenuList" Grid.Row="3" Background="Transparent" BorderThickness="0" Margin="0,0,0,0" Padding="0,6"
+                                     SelectionMode="Single" ItemContainerStyle="{StaticResource RailItem}"
+                                     ItemTemplate="{StaticResource ConsoleRowTemplate}"
+                                     Focusable="False" Foreground="{DynamicResource InkBrush}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     PreviewMouseLeftButtonUp="MenuList_PreviewMouseLeftButtonUp"
+                                     SelectionChanged="MenuList_SelectionChanged">
+                                <ListBox.Resources>
+                                    <Visibility x:Key="HeaderMarkVisibility">Collapsed</Visibility>
+                                    <Visibility x:Key="HeaderLineVisibility">Visible</Visibility>
+                                    <Thickness x:Key="HeaderTextMargin">2,0,0,0</Thickness>
+                                    <SolidColorBrush x:Key="RowIconBrush" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="RowIconFocusBrush" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="RowChipFocusBrush" Color="#33000000"/>
+                                </ListBox.Resources>
+                                <ListBox.RenderTransform>
+                                    <TranslateTransform x:Name="MenuContentShift"/>
+                                </ListBox.RenderTransform>
+                            </ListBox>
+
+                            <Border Grid.Row="4" Margin="0,8,0,0" Padding="40,16,40,24" BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource PanelEdgeBrush}">
+                                <DockPanel>
+                                <TextBlock x:Name="MenuBattery" DockPanel.Dock="Left" FontSize="{StaticResource FontCaption}" Opacity="0.7" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="Collapsed">
+                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border><TextBlock Style="{StaticResource HintText}" Text="Elegir"/>
+                                    <Border Style="{StaticResource KeyCap}" Width="44"><TextBlock Style="{StaticResource Icon}" Text="&#xE76B;&#xE76C;" FontSize="9" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource HintText}" Text="Cambiar"/>
+                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock x:Name="MenuBackHint" Style="{StaticResource HintText}" Text="Cerrar"/>
+                                </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </c:GlassPanel>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="DetailsLayer" Visibility="Collapsed">
+            <Border x:Name="DetailsBack" Background="{DynamicResource ThemeDeep}"/>
+            <Border x:Name="DetailsHero" Opacity="0" RenderTransformOrigin="0.5,0.4">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="DetailsZoom"/>
+                </Border.RenderTransform>
+            </Border>
+            <Rectangle x:Name="DetailsShadeH" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F205060A" Offset="0"/>
+                        <GradientStop Color="#B805060A" Offset="0.5"/>
+                        <GradientStop Color="#2605060A" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle x:Name="DetailsShadeV" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#5905060A" Offset="0"/>
+                        <GradientStop Color="#0005060A" Offset="0.25"/>
+                        <GradientStop Color="#0005060A" Offset="0.45"/>
+                        <GradientStop Color="#F205060A" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <Grid x:Name="DetailsCard" ClipToBounds="True">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="DetailsShift"/>
+                        </Grid.RenderTransform>
+                        <Border x:Name="DetailsFrame" Width="1500" Height="880" CornerRadius="30" Visibility="Collapsed"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource PanelEdgeBrush}" BorderThickness="1">
+                            <Grid>
+                                <Border x:Name="DetailsFrameArt" Height="360" VerticalAlignment="Top" CornerRadius="29,29,0,0"
+                                        Background="{Binding Background, ElementName=DetailsHero}">
+                                    <Border.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                                            <GradientStop Color="#CCFFFFFF" Offset="0.55"/>
+                                            <GradientStop Color="Transparent" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.OpacityMask>
+                                </Border>
+                                <Border x:Name="DetailsFrameShade" Height="360" VerticalAlignment="Top" CornerRadius="29,29,0,0" IsHitTestVisible="False">
+                                    <Border.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                                            <GradientStop Color="#FFFFFFFF" Offset="0.55"/>
+                                            <GradientStop Color="Transparent" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.OpacityMask>
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="{DynamicResource Scrim99}" Offset="0"/>
+                                            <GradientStop Color="{DynamicResource Scrim40}" Offset="0.55"/>
+                                            <GradientStop Color="{DynamicResource Scrim00}" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <Canvas x:Name="DetailsPages" Width="1920" Height="1080" HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <Canvas.RenderTransform>
+                                <TranslateTransform x:Name="DetailsPageShift"/>
+                            </Canvas.RenderTransform>
+                            <Border x:Name="DetailsCover" Width="360" Height="540" CornerRadius="{DynamicResource CardRadius}"
+                                    Background="{DynamicResource CardFallbackBrush}">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="48" ShadowDepth="12" Opacity="0.6" Color="Black"/>
+                                </Border.Effect>
+                            </Border>
+                            <StackPanel x:Name="DetailsHead" Width="1150">
+                                <Grid x:Name="DetailsLogoBox" Height="170" HorizontalAlignment="Left">
+                                    <Image x:Name="DetailsLogo" MaxWidth="620" MaxHeight="170" Stretch="Uniform" Visibility="Collapsed"
+                                           HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <TextBlock x:Name="DetailsTitle" FontSize="{StaticResource FontDisplay}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Bottom"
+                                               TextTrimming="CharacterEllipsis" MaxHeight="150" MaxWidth="1100" LineHeight="72" LineStackingStrategy="BlockLineHeight"/>
+                                </Grid>
+                                <TextBlock x:Name="DetailsMeta" FontSize="{StaticResource FontBody}" Opacity="0.75" Margin="2,16,0,0" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                                    <Border x:Name="DetailsInstall" Height="68" CornerRadius="34" Cursor="Hand"
+                                            MouseLeftButtonUp="DetailsInstall_Click">
+                                        <Grid>
+                                            <Border x:Name="DetailsInstallFill" HorizontalAlignment="Left" Width="0" CornerRadius="31"
+                                                    Background="{DynamicResource AccentBrush}" Opacity="0.55" Visibility="Collapsed"/>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="32,0,40,0">
+                                                <TextBlock x:Name="DetailsInstallIcon" Style="{StaticResource Icon}" Text="&#xE896;" FontSize="20" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="DetailsInstallText" Text="Instalar" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="DetailsManage" Width="68" Height="68" CornerRadius="34" Margin="16,0,0,0" Cursor="Hand"
+                                            MouseLeftButtonUp="DetailsManage_Click" Visibility="Collapsed">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE712;" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="DetailsStatLine" FontSize="{StaticResource FontBody}" Opacity="0.82" Margin="2,24,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <StackPanel x:Name="DetailsTabs" Orientation="Horizontal"/>
+                            <TextBlock x:Name="DetailsOptionsTitle" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" MaxWidth="1380"
+                                       TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                            <Grid x:Name="DetailsSummary">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="DetailsSummaryLine" FontSize="{StaticResource FontBody}" Opacity="0.82" Margin="2,0,0,16" TextTrimming="CharacterEllipsis"/>
+                                    <Grid>
+                                <TextBlock x:Name="DetailsDescription" FontSize="{StaticResource FontBody}" Opacity="0.86" TextWrapping="Wrap" LineHeight="31" MaxWidth="1100"
+                                           LineStackingStrategy="BlockLineHeight" TextTrimming="WordEllipsis" MaxHeight="186" HorizontalAlignment="Left"/>
+                                <StackPanel x:Name="DetailsLoading" VerticalAlignment="Top" Visibility="Collapsed">
+                                    <c:Skeleton Width="1040" Height="20" Margin="0,5,0,0"/>
+                                    <c:Skeleton Width="1090" Height="20" Margin="0,8,0,0"/>
+                                    <c:Skeleton Width="990" Height="20" Margin="0,8,0,0"/>
+                                    <c:Skeleton Width="640" Height="20" Margin="0,8,0,0"/>
+                                </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel x:Name="DetailsFacts" Grid.Column="1" Width="440" Margin="88,4,0,0" Visibility="Collapsed"/>
+                            </Grid>
+                            <StackPanel x:Name="DetailsAch" Visibility="Collapsed"/>
+                            <StackPanel x:Name="DetailsGallery" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock x:Name="DetailsGalleryTitle" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Opacity="0.75"
+                                               Typography.Capitals="AllSmallCaps" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="DetailsShotCount" FontSize="{StaticResource FontCaption}" Opacity="0.6" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource KeyCap}" Width="34" Height="28" Margin="16,0,8,0">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="11" HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource HintText}" Text="Ver capturas" FontSize="{StaticResource FontCaption}"/>
+                                    <Border Style="{StaticResource KeyCap}" Height="28" Margin="24,0,8,0">
+                                        <TextBlock Style="{StaticResource KeyCapText}" Text="A" FontSize="12"/>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource HintText}" Text="Ampliar" FontSize="{StaticResource FontCaption}"/>
+                                </StackPanel>
+                                <ScrollViewer x:Name="DetailsShotsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                              PanningMode="HorizontalOnly" Focusable="False" Width="1728" HorizontalAlignment="Left">
+                                    <ScrollViewer.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="White" Offset="0"/>
+                                            <GradientStop Color="White" Offset="0.9"/>
+                                            <GradientStop Color="#33FFFFFF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </ScrollViewer.OpacityMask>
+                                    <StackPanel x:Name="DetailsShots" Orientation="Horizontal" Margin="0,0,40,0"/>
+                                </ScrollViewer>
+                            </StackPanel>
+                            <Grid x:Name="DetailsMore" Width="1920" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Opacity="0.75">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="16" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="DetailsMoreText" Text="Capturas y detalles" FontSize="{StaticResource FontBody}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Canvas>
+                        <StackPanel x:Name="DetailsHints" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Margin="88,0,0,32" Height="48"/>
+                    </Grid>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="PopupLayer" Visibility="Collapsed">
+            <Border x:Name="PopupDim" Background="#80000000" MouseLeftButtonDown="PopupDim_MouseDown"/>
+            <Grid x:Name="BackdropPopup" IsHitTestVisible="False" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="3*"/>
+                    <RowDefinition Height="1*"/>
+                </Grid.RowDefinitions>
+                <Rectangle Grid.RowSpan="2" Fill="{DynamicResource ThemeDeep}"/>
+                <Image x:Name="PopupAmbient" Grid.RowSpan="2" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Linear"/>
+                <Image x:Name="PopupSoft" Stretch="UniformToFill" ClipToBounds="True" RenderOptions.BitmapScalingMode="Linear">
+                    <Image.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="White" Offset="0"/>
+                            <GradientStop Color="White" Offset="0.55"/>
+                            <GradientStop Color="Transparent" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Image.OpacityMask>
+                </Image>
+                <Rectangle Grid.RowSpan="2" Fill="#66000000"/>
+            </Grid>
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <Border x:Name="OptionDetail" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Margin="712,336,0,0" Width="924" Height="580" CornerRadius="24" Padding="32,32,32,24"
+                            Background="{DynamicResource CardTileBrush}" BorderBrush="{DynamicResource Ink1A}" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel x:Name="OptionDetailBody"/>
+                            <StackPanel x:Name="OptionDetailHints" Grid.Row="1" Orientation="Horizontal"/>
+                        </Grid>
+                    </Border>
+                    <c:GlassPanel x:Name="PopupPanel" Backdrop="False" Background="{DynamicResource PanelBrush}"
+                                  BorderBrush="{DynamicResource PanelEdgeBrush}" BorderThickness="1" Width="480"
+                                  CornerRadius="{DynamicResource PanelRadius}" Padding="16,24,16,16"
+                                  HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5">
+                        <c:GlassPanel.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="PopupScale"/>
+                                <TranslateTransform x:Name="PopupShift"/>
+                            </TransformGroup>
+                        </c:GlassPanel.RenderTransform>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border x:Name="PopupBanner" Visibility="Collapsed" Height="270" Margin="-14,-26,-14,8"
+                                    SizeChanged="PopupBanner_SizeChanged">
+                                <Grid>
+                                    <Border x:Name="PopupBannerArt" Background="{DynamicResource Ink1F}"/>
+                                    <Rectangle IsHitTestVisible="False">
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#000B0D13" Offset="0.15"/>
+                                                <GradientStop Color="#990B0D13" Offset="0.6"/>
+                                                <GradientStop Color="#F20B0D13" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                    <Border x:Name="PopupBannerCover" Width="124" Height="186" CornerRadius="{DynamicResource CardRadius}" Visibility="Collapsed"
+                                            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="32,0,0,24" BorderThickness="2" BorderBrush="{DynamicResource Ink33}">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="30" ShadowDepth="8" Opacity="0.55" Color="Black"/>
+                                        </Border.Effect>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Bottom">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Margin" Value="34,0,34,20"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Visibility, ElementName=PopupBannerCover}" Value="Visible">
+                                                        <Setter Property="Margin" Value="186,0,34,26"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Ellipse x:Name="PopupBannerAvatar" Width="96" Height="96" HorizontalAlignment="Left" Margin="0,0,0,16"
+                                                 Visibility="Collapsed" Stroke="{DynamicResource Ink66}" StrokeThickness="3"/>
+                                        <Grid HorizontalAlignment="Left">
+                                            <Image x:Name="PopupBannerLogo" MaxHeight="120" MaxWidth="440" Stretch="Uniform" HorizontalAlignment="Left"
+                                                   Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            <TextBlock x:Name="PopupBannerTitle" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="680"/>
+                                        </Grid>
+                                        <TextBlock x:Name="PopupBannerSub" FontSize="{StaticResource FontCaption}" Opacity="0.78" Margin="2,8,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Grid x:Name="PopupHeader" Margin="16,0,16,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="PopupIconTile" Width="54" Height="54" CornerRadius="{DynamicResource TileRadius}" Margin="0,0,16,0"
+                                        Background="{DynamicResource Ink1F}" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PopupIcon" Style="{StaticResource Icon}" FontSize="24" HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource AccentBrush}"/>
+                                </Border>
+                                <Border x:Name="PopupCover" Width="76" Height="114" CornerRadius="{DynamicResource CardRadius}" Margin="0,0,16,0"
+                                        Background="{DynamicResource Ink1F}" Visibility="Collapsed">
+                                    <Border CornerRadius="{DynamicResource CardRadius}">
+                                        <Border.Background>
+                                            <ImageBrush x:Name="PopupCoverBrush" Stretch="UniformToFill"/>
+                                        </Border.Background>
+                                    </Border>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PopupTitle" FontSize="{StaticResource FontSubtitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="PopupSub" FontSize="{StaticResource FontCaption}" Opacity="0.6" Margin="0,4,0,0"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <Rectangle Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom" Margin="0,0,0,-18"
+                                           Fill="{DynamicResource PanelEdgeBrush}"/>
+                            </Grid>
+                            <Grid x:Name="PopupTabs" Grid.Row="1" Margin="8,32,8,4" Visibility="Collapsed"/>
+                            <ListBox x:Name="PopupList" Grid.Row="2" Background="Transparent" BorderThickness="0" Margin="-6,6,-6,0" Padding="0,6"
+                                     SelectionMode="Single" Focusable="False" Foreground="{DynamicResource InkBrush}"
+                                     ItemContainerStyle="{StaticResource ConsoleItem}" ItemTemplate="{StaticResource ConsoleRowTemplate}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     PreviewMouseLeftButtonUp="PopupList_PreviewMouseLeftButtonUp"/>
+                            <Border x:Name="PopupHints" Grid.Row="3" Margin="8,8,8,0" Padding="0,16,0,0" BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource PanelEdgeBrush}" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel x:Name="PopupTabHint" Orientation="Horizontal" Visibility="Collapsed">
+                                        <Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="LB RB" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Sección"/>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border><TextBlock Style="{StaticResource HintText}" Text="Elegir"/>
+                                    <Border Style="{StaticResource KeyCap}" Width="44"><TextBlock Style="{StaticResource Icon}" Text="&#xE76B;&#xE76C;" FontSize="9" HorizontalAlignment="Center"/></Border><TextBlock x:Name="PopupSideHint" Style="{StaticResource HintText}" Text="Ajustar"/>
+                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock x:Name="PopupBackHint" Style="{StaticResource HintText}" Text="Cerrar"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </c:GlassPanel>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Viewbox x:Name="OverlayHints" Stretch="Uniform" IsHitTestVisible="False" Visibility="Collapsed">
+            <Grid Width="1920" Height="1080">
+                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="88,0,0,32" Height="48">
+                    <StackPanel x:Name="OverlayHintPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                </Border>
+            </Grid>
+        </Viewbox>
+
+        <Grid x:Name="ArtLayer" Visibility="Collapsed">
+            <Border Background="{DynamicResource ThemeDeep}"/>
+            <Border x:Name="ArtBg" Opacity="0.45"/>
+            <Rectangle IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F205060A" Offset="0"/>
+                        <GradientStop Color="#CC05060A" Offset="0.45"/>
+                        <GradientStop Color="#9905060A" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <Grid Margin="88,64,88,40">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="ArtShift"/>
+                        </Grid.RenderTransform>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="440"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.ColumnSpan="2" Margin="0,0,0,32">
+                            <StackPanel>
+                                <TextBlock x:Name="ArtPickerSub" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
+                                           Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="Arte" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                <Border Style="{StaticResource KeyCap}" Width="46" Margin="0,0,16,0" Cursor="Hand" MouseLeftButtonUp="ArtTabPrev_Click">
+                                    <TextBlock Style="{StaticResource KeyCapText}" Text="LB"/>
+                                </Border>
+                                <StackPanel x:Name="ArtTabs" Orientation="Horizontal"/>
+                                <Border Style="{StaticResource KeyCap}" Width="46" Margin="16,0,0,0" Cursor="Hand" MouseLeftButtonUp="ArtTabNext_Click">
+                                    <TextBlock Style="{StaticResource KeyCapText}" Text="RB"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" VerticalAlignment="Top">
+                            <Grid Width="420" Height="580" HorizontalAlignment="Left">
+                                <Border x:Name="ArtPrevHero" CornerRadius="{DynamicResource PanelRadius}" Background="{DynamicResource Ink14}"/>
+                                <Border CornerRadius="{DynamicResource PanelRadius}" IsHitTestVisible="False">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#33000000" Offset="0"/>
+                                            <GradientStop Color="#00000000" Offset="0.35"/>
+                                            <GradientStop Color="#D9000000" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Grid VerticalAlignment="Top" Margin="24,32,24,0" Height="130">
+                                    <Image x:Name="ArtPrevLogo" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <TextBlock x:Name="ArtPrevTitle" FontSize="{StaticResource FontSubtitle}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" MaxHeight="120"/>
+                                </Grid>
+                                <Border x:Name="ArtPrevCover" Width="190" Height="285" CornerRadius="{DynamicResource CardRadius}"
+                                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24,0,0,24"
+                                        Background="{DynamicResource CardFallbackBrush}">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="30" ShadowDepth="8" Opacity="0.6" Color="Black"/>
+                                    </Border.Effect>
+                                </Border>
+                            </Grid>
+                            <TextBlock x:Name="ArtPrevCaption" FontSize="{StaticResource FontCaption}" Opacity="0.75" Margin="4,16,0,0" TextWrapping="Wrap" Width="420"
+                                       HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="ArtGameName" FontSize="{StaticResource FontCaption}" Opacity="0.55" Margin="4,8,0,0" TextWrapping="Wrap" Width="420"
+                                       HorizontalAlignment="Left"/>
+                        </StackPanel>
+
+                        <Grid Grid.Row="1" Grid.Column="1" Margin="40,0,0,0">
+                            <ScrollViewer x:Name="ArtScroll" Focusable="False" PanningMode="VerticalOnly"
+                                          VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                                <WrapPanel x:Name="ArtStrip" Orientation="Horizontal" Margin="0,0,0,24"/>
+                            </ScrollViewer>
+                            <TextBlock x:Name="ArtStatus" FontSize="{StaticResource FontBody}" Foreground="{DynamicResource InkCC}" TextWrapping="Wrap" MaxWidth="760"
+                                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,24,0,0" Height="48">
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border>
+                            <TextBlock x:Name="ArtHintA" Style="{StaticResource HintText}" Text="Aplicar"/>
+                            <Border Style="{StaticResource KeyCap}" Width="58"><TextBlock Style="{StaticResource KeyCapText}" Text="LB RB" FontSize="12"/></Border>
+                            <TextBlock Style="{StaticResource HintText}" Text="Tipo"/>
+                            <StackPanel x:Name="ArtHintX" Orientation="Horizontal">
+                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="X"/></Border>
+                                <TextBlock Style="{StaticResource HintText}" Text="Automático"/>
+                            </StackPanel>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="Y"/></Border>
+                            <TextBlock Style="{StaticResource HintText}" Text="Buscar otro juego"/>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border>
+                            <TextBlock Style="{StaticResource HintText}" Text="Cerrar"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="KeyboardLayer" Visibility="Collapsed">
+            <Border x:Name="KeyboardBack" Background="{DynamicResource ThemeDeep}" Opacity="0.96"/>
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <StackPanel x:Name="KeyboardTop" VerticalAlignment="Top" Margin="96,48,96,0">
+                        <TextBlock x:Name="KeyboardTitle" FontSize="{StaticResource FontCaption}" Opacity="0.72" Margin="8,0,0,8"/>
+                        <Border Height="76" CornerRadius="38" Background="{DynamicResource Ink24}" Padding="32,0">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="52"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="KeyboardIcon" Style="{StaticResource Icon}" Text="&#xE721;" FontSize="24"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
+                                    <TextBlock x:Name="KeyboardText" FontSize="{StaticResource FontSubtitle}" VerticalAlignment="Center"/>
+                                    <Border x:Name="KeyboardCaret" Width="3" Height="38" Margin="2,0,2,0" CornerRadius="1.5"
+                                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="KeyboardAfter" FontSize="{StaticResource FontSubtitle}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                    <Border x:Name="KeyboardDock" VerticalAlignment="Bottom" Margin="56,0,56,24" Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource PanelEdgeBrush}" BorderThickness="1" CornerRadius="34" Padding="24,16,24,16">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="60" ShadowDepth="0" Opacity="0.5" Color="Black"/>
+                        </Border.Effect>
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="KeyboardDockShift"/>
+                        </Border.RenderTransform>
+                        <StackPanel>
+                            <StackPanel x:Name="KeyboardHost"/>
+                            <StackPanel Orientation="Horizontal" Margin="6,16,0,0" Height="44">
+                                <StackPanel x:Name="KeyboardUpHint" Orientation="Horizontal">
+                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Style="{StaticResource HintText}" Text="Resultados"/>
+                                </StackPanel>
+                                <StackPanel x:Name="KeyboardAHint" Orientation="Horizontal">
+                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border><TextBlock Style="{StaticResource HintText}" Text="Escribir"/>
+                                </StackPanel>
+                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="X"/></Border><TextBlock Style="{StaticResource HintText}" Text="Borrar"/>
+                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="Y"/></Border><TextBlock Style="{StaticResource HintText}" Text="Espacio"/>
+                                <Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="LB RB" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Mover cursor"/>
+                                <Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="LT" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Símbolos"/>
+                                <Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="RT" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Mayúsculas"/>
+                                <StackPanel x:Name="KeyboardRevealHint" Orientation="Horizontal">
+                                    <Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="View" FontSize="11"/></Border><TextBlock x:Name="KeyboardYHint" Style="{StaticResource HintText}" Text="Mostrar"/>
+                                </StackPanel>
+                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock x:Name="KeyboardBHint" Style="{StaticResource HintText}" Text="Cancelar"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="ShotLayer" Visibility="Collapsed" Background="#F2040508" MouseLeftButtonUp="ShotLayer_Click">
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <Image x:Name="ShotImage" Margin="152,72,152,120" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.RenderTransform>
+                            <TranslateTransform x:Name="ShotShift"/>
+                        </Image.RenderTransform>
+                    </Image>
+                    <Border x:Name="ShotPrev" Width="72" Height="72" CornerRadius="36" Background="{DynamicResource Ink33}" HorizontalAlignment="Left"
+                            VerticalAlignment="Center" Margin="48,0,0,0" Cursor="Hand" MouseLeftButtonUp="ShotPrev_Click">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE76B;" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Border x:Name="ShotNext" Width="72" Height="72" CornerRadius="36" Background="{DynamicResource Ink33}" HorizontalAlignment="Right"
+                            VerticalAlignment="Center" Margin="0,0,48,0" Cursor="Hand" MouseLeftButtonUp="ShotNext_Click">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,40" Height="48">
+                        <TextBlock x:Name="ShotCounter" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,24,0"/>
+                        <Border Style="{StaticResource KeyCap}" Width="44"><TextBlock Style="{StaticResource Icon}" Text="&#xE76B;&#xE76C;" FontSize="9" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource HintText}" Text="Cambiar"/>
+                        <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock Style="{StaticResource HintText}" Text="Cerrar"/>
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Canvas x:Name="FlyLayer" IsHitTestVisible="False">
+            <Border x:Name="FlyCard" Visibility="Collapsed" CornerRadius="{DynamicResource CardRadius}" RenderTransformOrigin="0,0">
+                <Border.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="FlyScale"/>
+                        <TranslateTransform x:Name="FlyShift"/>
+                    </TransformGroup>
+                </Border.RenderTransform>
+            </Border>
+        </Canvas>
+
+        <Grid x:Name="ConfirmLayer" Visibility="Collapsed">
+            <Border Background="#B3000000" MouseLeftButtonDown="ConfirmDim_MouseDown"/>
+            <Grid x:Name="BackdropConfirm" IsHitTestVisible="False" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="3*"/>
+                    <RowDefinition Height="1*"/>
+                </Grid.RowDefinitions>
+                <Rectangle Grid.RowSpan="2" Fill="{DynamicResource ThemeDeep}"/>
+                <Image x:Name="ConfirmAmbient" Grid.RowSpan="2" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Linear"/>
+                <Image x:Name="ConfirmSoft" Stretch="UniformToFill" ClipToBounds="True" RenderOptions.BitmapScalingMode="Linear">
+                    <Image.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="White" Offset="0"/>
+                            <GradientStop Color="White" Offset="0.55"/>
+                            <GradientStop Color="Transparent" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Image.OpacityMask>
+                </Image>
+                <Rectangle Grid.RowSpan="2" Fill="#66000000"/>
+            </Grid>
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <c:GlassPanel x:Name="ConfirmPanel" Backdrop="False" Width="680" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelEdgeBrush}"
+                                  BorderThickness="1" CornerRadius="{DynamicResource PanelRadius}" Padding="40,40,40,32"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <c:GlassPanel.RenderTransform>
+                            <ScaleTransform x:Name="ConfirmScale"/>
+                        </c:GlassPanel.RenderTransform>
+                        <StackPanel>
+                            <Border Width="72" Height="72" CornerRadius="22" Background="{DynamicResource Ink1F}" HorizontalAlignment="Center">
+                                <TextBlock x:Name="ConfirmIcon" Style="{StaticResource Icon}" FontSize="32" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource AccentBrush}"/>
+                            </Border>
+                            <TextBlock x:Name="ConfirmTitle" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" Margin="0,24,0,8" TextWrapping="Wrap"
+                                       TextAlignment="Center"/>
+                            <TextBlock x:Name="ConfirmText" FontSize="{StaticResource FontBody}" Opacity="0.72" TextWrapping="Wrap" LineHeight="28"
+                                       LineStackingStrategy="BlockLineHeight" TextAlignment="Center" Margin="8,0"/>
+                            <ContentControl x:Name="ConfirmExtra" Visibility="Collapsed" Margin="0,24,0,0" HorizontalAlignment="Center" Focusable="False"/>
+                            <Border x:Name="ConfirmSkipRow" Margin="0,24,0,0" Padding="16,8" CornerRadius="{DynamicResource SmallRadius}" Cursor="Hand"
+                                    HorizontalAlignment="Center" Background="Transparent" MouseLeftButtonUp="ConfirmSkip_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border x:Name="ConfirmBox" Width="26" Height="26" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Ink99}">
+                                        <TextBlock x:Name="ConfirmCheck" Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="14"
+                                                   HorizontalAlignment="Center" Visibility="Collapsed"/>
+                                    </Border>
+                                    <TextBlock Text="No volver a preguntar" FontSize="{StaticResource FontBody}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource KeyCap}" Width="26" Height="26" Margin="16,0,0,0" Opacity="0.7">
+                                        <TextBlock Style="{StaticResource KeyCapText}" Text="X" FontSize="12"/>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Grid Margin="0,32,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="ConfirmCancel" Height="62" CornerRadius="{DynamicResource ItemRadius}" Cursor="Hand" MouseLeftButtonUp="ConfirmCancel_Click">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border Style="{StaticResource KeyCap}" Width="28" Height="28" Margin="0,0,8,0">
+                                            <TextBlock Style="{StaticResource KeyCapText}" Text="B" FontSize="13"/>
+                                        </Border>
+                                        <TextBlock Text="Cancelar" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="ConfirmOk" Grid.Column="2" Height="62" CornerRadius="{DynamicResource ItemRadius}" Cursor="Hand" MouseLeftButtonUp="ConfirmOk_Click">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border Style="{StaticResource KeyCap}" Width="28" Height="28" Margin="0,0,8,0">
+                                            <TextBlock Style="{StaticResource KeyCapText}" Text="A" FontSize="13"/>
+                                        </Border>
+                                        <TextBlock x:Name="ConfirmOkText" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </c:GlassPanel>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="SwitcherLayer" Visibility="Collapsed">
+            <Border Background="#E6000000" MouseLeftButtonDown="SwitcherDim_MouseDown"/>
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Aplicaciones abiertas" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="120,0,0,0"/>
+                        <TextBlock x:Name="SwitcherTitle" FontSize="{StaticResource FontTitle}" FontWeight="Light" Margin="120,4,0,40"/>
+                        <ScrollViewer x:Name="SwitcherScroll" Focusable="False" PanningMode="HorizontalOnly" Height="330"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="SwitcherStrip" Orientation="Horizontal" Margin="120,0,120,0" VerticalAlignment="Center"/>
+                        </ScrollViewer>
+                        <StackPanel Orientation="Horizontal" Margin="112,32,0,0">
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border><TextBlock Style="{StaticResource HintText}" Text="Ir"/>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="X"/></Border><TextBlock Style="{StaticResource HintText}" Text="Cerrar aplicación"/>
+                            <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock Style="{StaticResource HintText}" Text="Atrás"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="LaunchLayer" Visibility="Collapsed" Background="{DynamicResource ThemeDeep}" ClipToBounds="True">
+            <Image x:Name="LaunchBlur" Stretch="UniformToFill" Opacity="0.55" RenderOptions.BitmapScalingMode="Linear"/>
+            <Image x:Name="LaunchHero" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
+                <Image.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="LaunchZoom"/>
+                        <TranslateTransform x:Name="LaunchPan"/>
+                    </TransformGroup>
+                </Image.RenderTransform>
+            </Image>
+            <Rectangle IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F2000000" Offset="0"/>
+                        <GradientStop Color="#B3000000" Offset="0.45"/>
+                        <GradientStop Color="#26000000" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#00000000" Offset="0.5"/>
+                        <GradientStop Color="#E6000000" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle x:Name="LaunchSweep" IsHitTestVisible="False" Width="900" HorizontalAlignment="Left" Opacity="0.5">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                        <GradientStop Color="#14FFFFFF" Offset="0.5"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+                <Rectangle.RenderTransform>
+                    <TransformGroup>
+                        <SkewTransform AngleX="-18"/>
+                        <TranslateTransform x:Name="LaunchSweepShift" X="-1000"/>
+                    </TransformGroup>
+                </Rectangle.RenderTransform>
+            </Rectangle>
+            <Canvas x:Name="LaunchParticles" IsHitTestVisible="False"/>
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <Grid HorizontalAlignment="Left" VerticalAlignment="Center" Margin="136,0,0,32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="840"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid x:Name="LaunchCard" Width="300" Height="450" VerticalAlignment="Center" Margin="0,0,72,0">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="LaunchFloat"/>
+                            </Grid.RenderTransform>
+                            <Border Margin="-16" CornerRadius="{DynamicResource RingOuterRadius}" BorderThickness="10" BorderBrush="{DynamicResource RingGlowBrush}"/>
+                            <Border Margin="-6" CornerRadius="19" BorderThickness="3" BorderBrush="{DynamicResource RingBrush}" Opacity="0.85"/>
+                            <Border CornerRadius="{DynamicResource CardRadius}" Background="#2C3242">
+                                <TextBlock x:Name="LaunchCardTitle" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                                           Margin="24" FontSize="{StaticResource FontSubtitle}" FontWeight="SemiBold"/>
+                            </Border>
+                            <Border CornerRadius="{DynamicResource CardRadius}">
+                                <Border.Background>
+                                    <ImageBrush x:Name="LaunchCoverBrush" Stretch="UniformToFill"/>
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                        <StackPanel x:Name="LaunchInfo" Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform x:Name="LaunchInfoShift"/>
+                            </StackPanel.RenderTransform>
+                            <TextBlock FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
+                                       Foreground="{DynamicResource AccentBrush}" Text="Iniciando" Margin="2,0,0,16"/>
+                            <Image x:Name="LaunchLogo" MaxWidth="600" MaxHeight="190" Stretch="Uniform" HorizontalAlignment="Left"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock x:Name="LaunchTitle" FontSize="{StaticResource FontDisplay}" FontWeight="Light" TextWrapping="Wrap" MaxHeight="160"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Margin="2,40,0,0">
+                            <Grid Height="44">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="44"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="26" Height="26" HorizontalAlignment="Left">
+                                    <Ellipse x:Name="LaunchStep1Ring" Stroke="{DynamicResource Ink59}" StrokeThickness="2"/>
+                                    <Path x:Name="LaunchStep1Spin" Stroke="{DynamicResource AccentBrush}" StrokeThickness="3"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 13,1.5 A 11.5,11.5 0 0 1 24.5,13"
+                                          RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                                        <Path.RenderTransform>
+                                            <RotateTransform/>
+                                        </Path.RenderTransform>
+                                    </Path>
+                                    <Ellipse x:Name="LaunchStep1Done" Fill="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="LaunchStep1Check" Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="13"
+                                               HorizontalAlignment="Center" Foreground="{DynamicResource FocusTextBrush}" Visibility="Collapsed"/>
+                                </Grid>
+                                <TextBlock x:Name="LaunchStep1Text" Grid.Column="1" FontSize="{StaticResource FontBody}" VerticalAlignment="Center" Opacity="0.5"/>
+                            </Grid>
+                            <Grid Height="44">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="44"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="26" Height="26" HorizontalAlignment="Left">
+                                    <Ellipse x:Name="LaunchStep2Ring" Stroke="{DynamicResource Ink59}" StrokeThickness="2"/>
+                                    <Path x:Name="LaunchStep2Spin" Stroke="{DynamicResource AccentBrush}" StrokeThickness="3"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 13,1.5 A 11.5,11.5 0 0 1 24.5,13"
+                                          RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                                        <Path.RenderTransform>
+                                            <RotateTransform/>
+                                        </Path.RenderTransform>
+                                    </Path>
+                                    <Ellipse x:Name="LaunchStep2Done" Fill="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="LaunchStep2Check" Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="13"
+                                               HorizontalAlignment="Center" Foreground="{DynamicResource FocusTextBrush}" Visibility="Collapsed"/>
+                                </Grid>
+                                <TextBlock x:Name="LaunchStep2Text" Grid.Column="1" FontSize="{StaticResource FontBody}" VerticalAlignment="Center" Opacity="0.5"/>
+                            </Grid>
+                            <Grid Height="44">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="44"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="26" Height="26" HorizontalAlignment="Left">
+                                    <Ellipse x:Name="LaunchStep3Ring" Stroke="{DynamicResource Ink59}" StrokeThickness="2"/>
+                                    <Path x:Name="LaunchStep3Spin" Stroke="{DynamicResource AccentBrush}" StrokeThickness="3"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 13,1.5 A 11.5,11.5 0 0 1 24.5,13"
+                                          RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                                        <Path.RenderTransform>
+                                            <RotateTransform/>
+                                        </Path.RenderTransform>
+                                    </Path>
+                                    <Ellipse x:Name="LaunchStep3Done" Fill="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="LaunchStep3Check" Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="13"
+                                               HorizontalAlignment="Center" Foreground="{DynamicResource FocusTextBrush}" Visibility="Collapsed"/>
+                                </Grid>
+                                <TextBlock x:Name="LaunchStep3Text" Grid.Column="1" FontSize="{StaticResource FontBody}" VerticalAlignment="Center" Opacity="0.5"/>
+                            </Grid>
+                            </StackPanel>
+                            <Grid Width="680" Height="6" HorizontalAlignment="Left" Margin="2,32,0,0" ClipToBounds="True">
+                                <Border CornerRadius="3" Background="{DynamicResource Ink2E}"/>
+                                <Border x:Name="LaunchBar" CornerRadius="3" Background="{DynamicResource AccentBrush}"
+                                        HorizontalAlignment="Left" Width="0" ClipToBounds="True">
+                                    <Rectangle Width="160" HorizontalAlignment="Left">
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                                <GradientStop Color="#B3FFFFFF" Offset="0.5"/>
+                                                <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                        <Rectangle.RenderTransform>
+                                            <TranslateTransform x:Name="LaunchShimmer" X="-160"/>
+                                        </Rectangle.RenderTransform>
+                                    </Rectangle>
+                                </Border>
+                            </Grid>
+                            <Grid Width="680" HorizontalAlignment="Left" Margin="2,16,0,0">
+                                <TextBlock x:Name="LaunchStatus" FontSize="{StaticResource FontCaption}" Opacity="0.65"/>
+                                <TextBlock x:Name="LaunchPercent" FontSize="{StaticResource FontCaption}" Opacity="0.65" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <TextBlock x:Name="LaunchTip" FontSize="{StaticResource FontCaption}" Opacity="0.5" Margin="2,32,0,0" TextWrapping="Wrap" Width="680"
+                                       HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,72,48">
+                        <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border>
+                        <TextBlock Style="{StaticResource HintText}" Text="Volver al launcher"/>
+                    </StackPanel>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Grid x:Name="TourLayer" Visibility="Collapsed" Background="Transparent" MouseLeftButtonUp="Tour_Click">
+            <Viewbox Stretch="Uniform">
+                <Grid x:Name="TourRoot" Width="1920" Height="1080">
+                    <Path x:Name="TourShade" Fill="#D2000000"/>
+                    <Border x:Name="TourRing" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="3" CornerRadius="18"
+                            HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
+                    <Border x:Name="TourCard" Width="640" Background="{DynamicResource PanelBrush}"
+                            BorderBrush="{DynamicResource PanelEdgeBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelRadius}" Padding="40,32,40,24"
+                            HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="TourShift"/>
+                        </Border.RenderTransform>
+                        <StackPanel>
+                            <TextBlock x:Name="TourStep" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock x:Name="TourTitle" FontSize="{StaticResource FontTitle}" FontWeight="Light" Margin="0,6,0,16" TextWrapping="Wrap"/>
+                            <c:PadDiagram x:Name="TourPad" Height="150" Margin="0,0,0,16" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                            <TextBlock x:Name="TourText" FontSize="{StaticResource FontBody}" Opacity="0.85" TextWrapping="Wrap" LineHeight="29"
+                                       LineStackingStrategy="BlockLineHeight"/>
+                            <StackPanel x:Name="TourDots" Orientation="Horizontal" Margin="0,24,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="-8,24,0,0">
+                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border>
+                                <TextBlock x:Name="TourNextText" Style="{StaticResource HintText}" Text="Siguiente"/>
+                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource Icon}" Text="&#xE76B;" FontSize="10" HorizontalAlignment="Center"/></Border>
+                                <TextBlock Style="{StaticResource HintText}" Text="Anterior"/>
+                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border>
+                                <TextBlock Style="{StaticResource HintText}" Text="Saltar"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <Viewbox Stretch="Uniform">
+            <Grid Width="1920" Height="1080">
+                <StackPanel x:Name="ToastStack" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,120,48,0"/>
+            </Grid>
+        </Viewbox>
+
+        <Grid x:Name="SplashLayer" Background="#FF05060A">
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <Ellipse x:Name="SplashGlow" Width="820" Height="820" Opacity="0" IsHitTestVisible="False"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#4DFF8A4D" Offset="0"/>
+                                <GradientStop Color="#1AF0386B" Offset="0.42"/>
+                                <GradientStop Color="#00F0386B" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.RenderTransform>
+                            <ScaleTransform x:Name="SplashGlowScale" ScaleX="0.6" ScaleY="0.6"/>
+                        </Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Image x:Name="SplashSymbol" Source="/Assets/Symbol.png" Width="190" Height="204" Opacity="0"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
+                        <Image.Effect>
+                            <BlurEffect x:Name="SplashBlur" Radius="26" KernelType="Gaussian"/>
+                        </Image.Effect>
+                        <Image.RenderTransform>
+                            <ScaleTransform x:Name="SplashSymbolScale" ScaleX="0.9" ScaleY="0.9"/>
+                        </Image.RenderTransform>
+                    </Image>
+                </Grid>
+            </Viewbox>
+        </Grid>
+    </Grid>
+</Window>

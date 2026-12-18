@@ -1,0 +1,92 @@
+# Churrion
+
+A console-style game launcher for Windows handhelds. Churrion replaces the desktop with a controller-first interface that brings every store, every game and the most common system controls into one place, so you never have to reach for the touchscreen or the Windows desktop.
+
+Built and tested on the ROG Ally X. It works on any Windows 11 handheld or PC with an XInput controller: ROG Ally / Xbox Ally, Legion Go, MSI Claw, Steam Deck on Windows, Zotac Zone, AYANEO, GPD, OneXPlayer and others.
+
+## Highlights
+
+- **One library for every store.** Steam, Epic Games, GOG, Xbox / Microsoft Store, EA app, Ubisoft Connect, Battle.net and any executable you add yourself.
+- **Owned games, not just installed ones.** Steam, Epic, GOG and your Microsoft account games appear under *To install*, with a tab per store, and can be installed from inside the interface.
+- **PC Game Pass section.** Browse the current PC Game Pass catalog next to your Xbox games and mark any title as yours.
+- **Control center.** Wi‑Fi, Bluetooth, volume with a per-app mixer, brightness, refresh rate, performance overlay and power options, all reachable with Start.
+- **Per-game profiles.** Refresh rate and Lossless Scaling presets are applied when a game starts and restored when it closes.
+- **Performance overlay.** FPS, frame time, GPU, CPU, RAM, temperature and battery on top of any game, fully configurable.
+- **Deep customization.** Themes, accent colors, corner styles, text size, layout, focus and background animations, row position and height, title placement, and saved customization profiles.
+- **Feels like a console.** System sounds, controller rumble, stacked notifications you can navigate with the pad, an on-screen keyboard, a screen saver and an app switcher.
+- **Xbox full screen experience.** Packaged as an MSIX with the `windows.gamingApp` extension, so Windows can use Churrion as its full screen home.
+
+## Stores
+
+| Store | Installed games | Owned games | Install from Churrion |
+|---|---|---|---|
+| Steam | Library folders and app manifests | Local license and app info cache (no account or API key needed) | Yes, silently through the Steam client |
+| Epic Games | Launcher manifests | Launcher cache (old and new launcher) | Through the Epic launcher |
+| GOG | GOG Galaxy | GOG Galaxy database | Through GOG Galaxy |
+| Xbox / Microsoft Store | Installed game packages | Microsoft account play history (sign in with a code or QR) | Through the Xbox app |
+| PC Game Pass | — | Public PC Game Pass catalog | Through the Xbox app |
+| EA app, Ubisoft Connect, Battle.net | Installed games | — | — |
+| Manual | Any executable you add | — | — |
+
+Missing store launchers can be installed from **Menu › Stores** (uses `winget`).
+
+> Microsoft only exposes the games you have played, not a full purchase history, and it does not say whether a game was bought or played through Game Pass. Games currently in PC Game Pass are listed in their own section; use **It's mine** in a game's options to correct any title.
+
+## Controls
+
+| Controller | Keyboard | Action |
+|---|---|---|
+| D-pad / left stick | Arrow keys | Move |
+| A | Enter | Select / Play |
+| B | Esc | Back, or close the latest notification |
+| X | O | Game options |
+| Y | F | Search |
+| LB / RB | Page Up / Page Down | Switch section or store |
+| LT / RT | Home / End | Switch library filter |
+| View (⧉) | Tab, M | Menu |
+| Menu (≡) | Q | Control center |
+
+From the top bar, press down to reach your notifications: A runs a notification's action, X closes it and Y closes them all. Every notification also has a close button for touch.
+
+## Requirements
+
+- Windows 11 24H2 or later
+- Optional: [RivaTuner Statistics Server](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/) for FPS and frame time in the performance overlay
+- Optional: [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/) for per-game scaling and frame generation
+
+## Installation
+
+Download the latest `ChurrionSetup.exe` from the releases and run it on the device. Then choose Churrion in **Settings › Gaming › Full screen experience** to use it as the full screen home. Updates install over the previous version, and Churrion is uninstalled from **Settings › Apps**.
+
+## SteamGridDB artwork
+
+Covers, heroes and logos come from [SteamGridDB](https://www.steamgriddb.com/). Add your free API key in **Menu › Settings**.
+
+## Project structure
+
+```
+App.xaml, MainWindow.xaml         UI resources and the main window layout
+MainWindow.*.cs                   Main window, split by feature (Library, Grid, Menu, Popups, Details, Xbox, Toasts…)
+Controls/                         Custom controls (game row, glass panels, overlays, empty states…)
+Models/                           Game, store, profile and menu models
+Services/                         Store scanners, system services, theming, localization, settings
+Setup/                            ChurrionSetup, the installer that wraps the MSIX package
+msix/                             Package manifest, capability file and package assets
+Assets/, Branding/                App images and logo sources
+```
+
+## Data and privacy
+
+Settings and caches live in `%APPDATA%\HandheldLauncher`. API keys and the Microsoft account session are encrypted with your Windows user (DPAPI) and never leave the device except to talk to the service they belong to. There is no telemetry; diagnostics are written to local log files only.
+
+## Languages
+
+English and Spanish. Strings live in `Services/Loc.cs`.
+
+## Disclaimer
+
+Churrion is an independent project and is not affiliated with, endorsed by or sponsored by Valve, Epic Games, GOG, Microsoft, Electronic Arts, Ubisoft, Blizzard, ASUS or any other company mentioned. All trademarks belong to their respective owners.
+
+## License
+
+Churrion is **source-available, not open source**. You may read the code and use official releases for personal use, but you may not modify it, redistribute it or use any part of it as the basis for other work. See [LICENSE](LICENSE) for the full terms.
