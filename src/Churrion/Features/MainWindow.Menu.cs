@@ -451,11 +451,14 @@ public partial class MainWindow
         items.Add(Section(L.T("Actualizaciones"), _update is { } nu ? L.F("Nueva versión {0} ✓", nu.Tag) : L.F("Versión {0}", UpdateService.CurrentText)));
         items.Add(new("\uE946", L.T("Versión"), UpdateService.CurrentText, () => { }));
         if (_update is { } upd)
-            items.Add(new("\uE896", L.F("Instalar versión {0}", upd.Tag), IsBusy("update-install") ? L.T("Descargando…") : "",
+            items.Add(new("\uE896", L.F("Instalar versión {0}", upd.Tag.TrimStart('v', 'V')), IsBusy("update-install") ? L.F("Descargando… {0} %", (int)(_updateProgress * 100)) : "",
                 () => RunBusy("update-install", InstallUpdateAsync)) { Busy = IsBusy("update-install") });
         else
             items.Add(new("\uE72C", L.T("Buscar actualizaciones"), IsBusy("updates") ? L.T("Buscando…") : "",
                 () => RunBusy("updates", () => CheckUpdatesAsync(quiet: false))) { Busy = IsBusy("updates") });
+
+        items.Add(Section(L.T("Ayuda"), L.T("Problemas y sugerencias")));
+        items.Add(new("\uE939", L.T("Informar de un problema o sugerencia"), "GitHub", ShowFeedback));
 
         if (_settings.SkipConfirm.Count > 0)
             items.Add(new("\uE7BA", L.T("Volver a pedir confirmación"), L.F("{0} omitidas", _settings.SkipConfirm.Count), () =>

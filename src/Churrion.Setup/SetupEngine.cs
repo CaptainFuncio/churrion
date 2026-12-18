@@ -15,10 +15,8 @@ public sealed class SetupChoices
     public bool AutoStart { get; set; } = true;
     public bool DesktopShortcut { get; set; } = true;
     public bool LaunchWhenDone { get; set; } = true;
-    public string Theme { get; set; } = "aurora";
-    public string? Accent { get; set; }
-    public bool LightMode { get; set; }
-    public string Layout { get; set; } = "classic";
+    public bool GamingHome { get; set; } = true;
+    public bool Update { get; set; }
 }
 
 public sealed class SetupFailed(string message) : Exception(message);
@@ -28,6 +26,8 @@ public static class SetupEngine
     public const string PackageName = "Funcio.Churrion";
     public const string Publisher = "CN=HandheldLauncher";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string GamingKey = @"Software\Microsoft\Windows\CurrentVersion\GamingConfiguration";
+    private const string GamingValue = "GamingHomeApp";
     private const string RunValue = "HandheldLauncher";
     private const string UnlockKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock";
     private const string UnlockValue = "AllowDevelopmentWithoutDevLicense";
@@ -104,11 +104,12 @@ public static class SetupEngine
             Log("App " + aumid);
             await RemoveOtherPackagesAsync();
             FixConsoleShell(exe);
+            ApplyGamingHome(c, aumid);
             ApplyShortcuts(c, aumid, exe);
             report(3, 1);
 
             report(4, 0);
-            WriteChoices(c);
+            if (!c.Update) WriteChoices(c);
             await Task.Delay(250);
             report(4, 1);
             Log("Done");
@@ -118,6 +119,27 @@ public static class SetupEngine
         {
             try { Directory.Delete(work, true); } catch { }
         }
+    }
+
+    public static int RunUpdate()
+    {
+        var link = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Churrion.lnk");
+        bool autoStart;
+        using (var run = Registry.CurrentUser.OpenSubKey(RunKey)) autoStart = run?.GetValue(RunValue) != null;
+        var c = new SetupChoices { Update = true, Language = S.Lang, AutoStart = autoStart, DesktopShortcut = File.Exists(link) };
+        string? aumid = null, error = null;
+        try { aumid = Task.Run(() => InstallAsync(c, (_, _) => { })).GetAwaiter().GetResult(); }
+        catch (Exception e) { error = e.Message; }
+        try
+        {
+            var dir = Directory.CreateDirectory(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HandheldLauncher")).FullName;
+            File.WriteAllText(Path.Combine(dir, "update-result.json"),
+                JsonSerializer.Serialize(new Dictionary<string, object?> { ["Ok"] = error == null, ["Error"] = error, ["Version"] = Version }));
+        }
+        catch { }
+        try { Launch(aumid ?? FindApp().Aumid); } catch { }
+        return error == null ? 0 : 1;
     }
 
     public static void Launch(string aumid) =>
@@ -264,6 +286,34 @@ public static class SetupEngine
         }
     }
 
+    private static void ApplyGamingHome(SetupChoices c, string aumid)
+    {
+        try
+        {
+            using var k = Registry.CurrentUser.CreateSubKey(GamingKey);
+            var current = k.GetValue(GamingValue) as string;
+            bool ours = current != null &&
+                        (current.Contains(".HandheldLauncher_", StringComparison.OrdinalIgnoreCase) ||
+                         current.StartsWith(PackageName + "_", StringComparison.OrdinalIgnoreCase));
+            if (c.Update ? ours : c.GamingHome)
+            {
+                k.SetValue(GamingValue, aumid);
+                Log("Full screen experience home set to " + aumid);
+            }
+        }
+        catch (Exception e) { Log("Full screen experience home not set: " + e.Message); }
+    }
+
+    public static bool GamingHomeIsOurs()
+    {
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(GamingKey);
+            return k?.GetValue(GamingValue) is string v && v.StartsWith(PackageName + "_", StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
     private static void FixConsoleShell(string exe)
     {
         if (exe.Length == 0) return;
@@ -352,11 +402,7 @@ public static class SetupEngine
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HandheldLauncher")).FullName;
         var data = new Dictionary<string, object?>
         {
-            ["Language"] = c.Language,
-            ["Theme"] = c.Theme,
-            ["Accent"] = c.Accent,
-            ["LightMode"] = c.LightMode,
-            ["Layout"] = c.Layout
+            ["Language"] = c.Language
         };
         File.WriteAllText(Path.Combine(dir, "setup-choices.json"), JsonSerializer.Serialize(data));
     }

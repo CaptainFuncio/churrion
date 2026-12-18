@@ -39,6 +39,9 @@ public partial class MainWindow
     private void NotifyGame(string icon, string title, string? sub, GameEntry game, string? action = null, Action? act = null, Color? tint = null) =>
         Push(icon, title, sub, false, game, tint, action, act);
 
+    private void NotifyAction(string icon, string title, string? sub, string action, Action act) =>
+        Push(icon, title, sub, false, null, null, action, act);
+
     private void ShowError(string text, bool persist = false)
     {
         SoundService.Play(UiSound.Error);

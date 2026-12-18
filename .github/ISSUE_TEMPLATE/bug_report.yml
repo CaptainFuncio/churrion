@@ -1,0 +1,61 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the menu
+        2. Go to…
+        3. Press…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Churrion version
+      description: Menu › Settings › Updates
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: ROG Ally X, Legion Go, desktop PC…
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 25H2
+  - type: dropdown
+    id: store
+    attributes:
+      label: Store involved
+      multiple: true
+      options:
+        - Steam
+        - Epic Games
+        - GOG
+        - Xbox / Game Pass
+        - EA app
+        - Ubisoft Connect
+        - Battle.net
+        - Other
+        - None
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: Drag images here. Log files are in %APPDATA%\HandheldLauncher. Remove any personal information before attaching them.

@@ -1009,5 +1009,18 @@ public static class L
         ["Sección Game Pass"] = "Game Pass section",
         ["Cerrar todas"] = "Close all",
         ["Notificaciones"] = "Notifications",
+        ["Versión {0} disponible"] = "Version {0} available",
+        ["Churrion se cerrará y volverá a abrirse solo"] = "Churrion will close and reopen on its own",
+        ["Actualizar"] = "Update",
+        ["Descargando la actualización…"] = "Downloading the update…",
+        ["Instalando la actualización. Churrion se abrirá solo al terminar."] = "Installing the update. Churrion will reopen when it's done.",
+        ["Churrion se ha actualizado a la versión {0}"] = "Churrion was updated to version {0}",
+        ["No se pudo instalar la actualización"] = "Couldn't install the update",
+        ["Descargando… {0} %"] = "Downloading… {0} %",
+        ["Ayuda"] = "Help",
+        ["Problemas y sugerencias"] = "Issues and suggestions",
+        ["Informar de un problema o sugerencia"] = "Report a problem or suggestion",
+        ["Escanea el código con el móvil para abrir un issue en GitHub. Cuéntanos qué ha pasado o qué te gustaría ver en Churrion."] = "Scan the code with your phone to open an issue on GitHub. Tell us what happened or what you would like to see in Churrion.",
+        ["Hecho"] = "Done",
     };
 }

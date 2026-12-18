@@ -200,15 +200,15 @@ public partial class MainWindow
 
     private string LosslessHotkey => LosslessScaling.ReadHotkey() ?? _settings.LosslessHotkey;
 
+    private double _updateProgress;
+
     private async Task CheckUpdatesAsync(bool quiet)
     {
-        if (string.IsNullOrWhiteSpace(_settings.UpdateRepo))
-        {
-            if (!quiet) ShowToast(L.T("Añade primero el repositorio de GitHub"));
-            return;
-        }
-        _update = await UpdateService.CheckAsync(_settings.UpdateRepo);
-        if (_update != null) ShowToast(L.F("Versión {0} disponible en Menú › Ajustes", _update.Tag));
+        _update = await UpdateService.CheckAsync();
+        if (_update == null && UpdateService.LastReport.Length > 0) Diagnostics.Write(UpdateService.LastReport);
+        if (_update is { } u)
+            NotifyAction("\uE896", L.F("Versión {0} disponible", u.Tag.TrimStart('v', 'V')), L.T("Churrion se cerrará y volverá a abrirse solo"),
+                L.T("Actualizar"), () => RunBusy("update-install", InstallUpdateAsync));
         else if (!quiet) ShowToast(L.T("Tienes la última versión"));
         RefreshMenuIfOpen();
     }
@@ -216,8 +216,37 @@ public partial class MainWindow
     private async Task InstallUpdateAsync()
     {
         if (_update is not { } u) return;
-        if (await UpdateService.InstallAsync(u)) Close();
-        else ShowError(L.T("No se pudo descargar la actualización"), L.T("Reintentar"), () => _ = InstallUpdateAsync());
+        _updateProgress = 0;
+        ShowToast(L.T("Descargando la actualización…"), persist: true);
+        bool ok = await UpdateService.InstallAsync(u, p => Dispatcher.BeginInvoke(() =>
+        {
+            int before = (int)(_updateProgress * 100);
+            _updateProgress = p;
+            if ((int)(p * 100) != before) RefreshMenuIfOpen();
+        }));
+        if (ok)
+        {
+            ShowToast(L.T("Instalando la actualización. Churrion se abrirá solo al terminar."), persist: true);
+            await Task.Delay(1500);
+            Close();
+        }
+        else
+        {
+            Diagnostics.Write(UpdateService.LastReport);
+            HideToast();
+            ShowError(L.T("No se pudo descargar la actualización"), L.T("Reintentar"), () => RunBusy("update-install", InstallUpdateAsync));
+        }
+    }
+
+    private void ShowUpdateResult()
+    {
+        if (UpdateService.TakeResult() is not { } r) return;
+        if (r.Ok) Notify("\uE73E", L.F("Churrion se ha actualizado a la versión {0}", UpdateService.CurrentText), null);
+        else ShowError(L.T("No se pudo instalar la actualización"), L.T("Reintentar"), () => RunBusy("update-install", async () =>
+        {
+            await CheckUpdatesAsync(quiet: true);
+            await InstallUpdateAsync();
+        }));
     }
 
     private void PrimaryAction()
@@ -393,5 +422,12 @@ public partial class MainWindow
         bool ok = await _tracker.CloseLastAsync();
         ShowToast(ok ? L.F("{0} cerrado", title) : L.F("No se pudo cerrar {0}", title));
         RestoreGlobalProfile();
+    }
+
+    private void ShowFeedback()
+    {
+        AskConfirm("feedback", "\uE939", L.T("Problemas y sugerencias"),
+            L.T("Escanea el código con el móvil para abrir un issue en GitHub. Cuéntanos qué ha pasado o qué te gustaría ver en Churrion."),
+            L.T("Hecho"), () => { }, allowSkip: false, extra: QrView(UpdateService.IssuesUrl, null, UpdateService.IssuesText));
     }
 }

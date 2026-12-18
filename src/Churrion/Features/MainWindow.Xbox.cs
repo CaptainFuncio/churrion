@@ -156,7 +156,7 @@ public partial class MainWindow
 
         AskConfirm("xboxsignin", "\uE77B", L.T("Inicia sesión con tu cuenta Microsoft"),
             L.T("Escanea el código con el móvil, o entra en microsoft.com/link y escribe este código."),
-            L.T("Otro código"), StartXboxSignIn, allowSkip: false, extra: XboxCodeView(code), closed: () => cts.Cancel());
+            L.T("Otro código"), StartXboxSignIn, allowSkip: false, extra: QrView(code.QrUrl, code.UserCode, "microsoft.com/link"), closed: () => cts.Cancel());
 
         try
         {
@@ -198,10 +198,10 @@ public partial class MainWindow
         catch (OperationCanceledException) { }
     }
 
-    private static UIElement XboxCodeView(XboxAccount.DeviceCode code)
+    private static UIElement QrView(string url, string? big, string caption)
     {
         var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-        if (QrCode.Encode(code.QrUrl) is { } qr)
+        if (QrCode.Encode(url) is { } qr)
         {
             int n = qr.GetLength(0);
             var geo = new GeometryGroup { FillRule = FillRule.Nonzero };
@@ -220,15 +220,16 @@ public partial class MainWindow
                 HorizontalAlignment = HorizontalAlignment.Center
             });
         }
+        if (big != null)
+            panel.Children.Add(new TextBlock
+            {
+                Text = big, FontSize = TypeScale.Title * 1.4, FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 24, 0, 0)
+            });
         panel.Children.Add(new TextBlock
         {
-            Text = code.UserCode, FontSize = TypeScale.Title * 1.4, FontWeight = FontWeights.Bold,
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 24, 0, 0)
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = "microsoft.com/link", FontSize = TypeScale.Caption, Opacity = 0.68,
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0)
+            Text = caption, FontSize = TypeScale.Caption, Opacity = 0.68,
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, big != null ? 4 : 20, 0, 0)
         });
         return panel;
     }

@@ -29,30 +29,29 @@ public class AppSettings
     public string SteamGridDbApiKeyEnc { get; set; } = "";
 
     public bool Sounds { get; set; } = true;
-    public string Theme { get; set; } = "aurora";
+    public string Theme { get; set; } = "ember";
     public bool TourDone { get; set; }
     public bool? SetupDone { get; set; }
     public int SetupStep { get; set; }
     public List<string> SkipConfirm { get; set; } = new();
     public bool WelcomeDone { get; set; }
-    public string UpdateRepo { get; set; } = "";
     public string? Language { get; set; }
     public bool LanguagePicked { get; set; }
     public string Layout { get; set; } = "classic";
     public string RowPosition { get; set; } = "bottom";
-    public bool ShowHints { get; set; } = true;
+    public bool ShowHints { get; set; }
     public double CardScale { get; set; } = 1.0;
     public double? CardGap { get; set; }
     public string Corners { get; set; } = "round";
     public string Background { get; set; } = "art";
-    public string HeroPosition { get; set; } = "center";
-    public string InfoStyle { get; set; } = "minimal";
-    public string DetailsStyle { get; set; } = "card";
+    public string HeroPosition { get; set; } = "zoom";
+    public string InfoStyle { get; set; } = "clean";
+    public string DetailsStyle { get; set; } = "hero";
     public string LibraryFilter { get; set; } = "all";
     public bool LightMode { get; set; }
     public bool CardRing { get; set; } = true;
     public bool CardEdge { get; set; } = true;
-    public bool ShowStoreTag { get; set; } = true;
+    public bool ShowStoreTag { get; set; }
     public string HomeTitle { get; set; } = "logo";
     public int HomeLimit { get; set; }
     public bool InfiniteRow { get; set; }
@@ -65,7 +64,7 @@ public class AppSettings
     public bool ShowBatteryPercent { get; set; } = true;
     public bool ShowStoreBadge { get; set; } = true;
     public bool ShowCardTitles { get; set; }
-    public string? CardTitles { get; set; }
+    public string? CardTitles { get; set; } = "none";
     public string RowHeaderAlign { get; set; } = "left";
     public double RowLift { get; set; }
     public string CardTitleAlign { get; set; } = "center";
@@ -73,12 +72,12 @@ public class AppSettings
     public string CardTitleWeight { get; set; } = "semibold";
     public List<string> HiddenTopIcons { get; set; } = new();
     public bool ReducedMotion { get; set; }
-    public double GlassOpacity { get; set; } = 1.0;
+    public double GlassOpacity { get; set; } = 0.65;
     public bool PlayDetails { get; set; } = true;
     public double GridCardScale { get; set; } = 1.0;
     public Dictionary<string, DateTime> PendingDownloads { get; set; } = new();
     public string CarouselScroll { get; set; } = "smooth";
-    public string CarouselFocus { get; set; } = "console";
+    public string CarouselFocus { get; set; } = "lift";
     public int StyleVersion { get; set; }
     public bool Rumble { get; set; } = true;
     public int PerfLevel { get; set; }
@@ -160,6 +159,7 @@ public static class SettingsService
             settings.SetupDone = found;
             exists = false;
         }
+        if (!found) settings.StyleVersion = 7;
         if (settings.StyleVersion < 2)
         {
             settings.CarouselFocus = "console";
@@ -216,12 +216,6 @@ public static class SettingsService
                 settings.Language = lang;
                 settings.LanguagePicked = true;
             }
-            if (Str("Theme") is { Length: > 0 } theme) settings.Theme = theme;
-            if (Str("Layout") is { Length: > 0 } layout) settings.Layout = layout;
-            if (r.TryGetProperty("Accent", out var accent))
-                settings.Accent = accent.ValueKind == JsonValueKind.String ? accent.GetString() : null;
-            if (r.TryGetProperty("LightMode", out var light) && light.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                settings.LightMode = light.GetBoolean();
             if (settings.SetupDone != true && settings.LanguagePicked) settings.SetupStep = Math.Max(settings.SetupStep, 1);
         }
         catch { }

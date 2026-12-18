@@ -1,0 +1,21 @@
+name: Suggestion
+description: An idea to improve Churrion
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature or change.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+      description: The problem it solves or how you would use it.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: ROG Ally X, Legion Go, desktop PC…

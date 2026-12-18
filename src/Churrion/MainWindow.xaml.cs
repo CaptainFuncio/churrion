@@ -219,6 +219,7 @@ public partial class MainWindow : Window
             _library.StartWatching();
             StartSaverWatch();
             _ = LoadOwnedAsync(network: true);
+            ShowUpdateResult();
             _ = CheckUpdatesAsync(quiet: true);
         };
 

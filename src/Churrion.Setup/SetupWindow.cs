@@ -104,7 +104,6 @@ public sealed class SetupWindow : Window
         {
             0 => BuildWelcome(),
             1 => BuildOptions(),
-            2 => BuildCustomize(),
             _ => BuildProgress()
         };
         _fi = Math.Clamp(focus, 0, Math.Max(0, _focus.Count - 1));
@@ -119,7 +118,7 @@ public sealed class SetupWindow : Window
     private void BuildSteps()
     {
         _steps.Children.Clear();
-        string[] names = { S.T("Idioma"), S.T("Opciones"), S.T("Personalizar"), S.T("Instalar") };
+        string[] names = { S.T("Idioma"), S.T("Opciones"), S.T("Instalar") };
         for (int i = 0; i < names.Length; i++)
         {
             bool on = i == _step, done = i < _step;
@@ -282,176 +281,19 @@ public sealed class SetupWindow : Window
         var body = new StackPanel();
         body.Children.Add(Text(S.T("Opciones de instalación"), 28, FontWeights.Bold));
         body.Children.Add(Text(S.T("Puedes cambiarlas después en Ajustes."), 15, null, 0.62, new Thickness(0, 6, 0, 22)));
+        body.Children.Add(Toggle("\uE7FC", S.T("Inicio de la pantalla completa"), S.T("Churrion se abre al entrar en la experiencia de pantalla completa de Windows"), () => _c.GamingHome, () => _c.GamingHome = !_c.GamingHome));
         body.Children.Add(Toggle("\uE7E8", S.T("Abrir al iniciar Windows"), S.T("Arranca directamente en Churrion, como una consola"), () => _c.AutoStart, () => _c.AutoStart = !_c.AutoStart));
         body.Children.Add(Toggle("\uE8FC", S.T("Acceso directo en el escritorio"), S.T("También aparece siempre en el menú Inicio"), () => _c.DesktopShortcut, () => _c.DesktopShortcut = !_c.DesktopShortcut));
         body.Children.Add(Toggle("\uE768", S.T("Abrir Churrion al terminar"), "", () => _c.LaunchWhenDone, () => _c.LaunchWhenDone = !_c.LaunchWhenDone));
         body.Children.Add(Text(S.T("Se instala para tu usuario. Puedes desinstalarlo desde Configuración › Aplicaciones."), 13.5, null, 0.55, new Thickness(4, 8, 0, 0)));
-        body.Children.Add(Buttons(Btn(S.T("Atrás"), false, () => Go(0)), Btn(S.T("Continuar"), true, () => Go(2))));
+        body.Children.Add(Buttons(Btn(S.T("Atrás"), false, () => Go(0)), Btn(S.T("Instalar"), true, StartInstall)));
         _page.Children.Add(Card(840, body, 110));
         return 0;
     }
 
-    private ThemeChoice CurrentTheme => Catalog.Themes.FirstOrDefault(t => t.Id == _c.Theme) ?? Catalog.Themes[0];
-
-    private Color CurrentAccent => _c.Accent is { } hex ? Catalog.Hex(hex) : CurrentTheme.Accent;
-
-    private int BuildCustomize()
-    {
-        var left = new StackPanel();
-        int first = -1;
-
-        left.Children.Add(Section(S.T("TEMA")));
-        var themes = new WrapPanel();
-        foreach (var t in Catalog.Themes)
-        {
-            var theme = t;
-            bool on = t.Id == _c.Theme;
-            if (on) first = _focus.Count;
-            var swatch = new Border
-            {
-                Width = 82, Height = 54, CornerRadius = new CornerRadius(14),
-                Background = Freeze(new LinearGradientBrush(t.Glow, t.Deep, 60)),
-                Child = new Border { Width = 18, Height = 4, CornerRadius = new CornerRadius(2), Background = Freeze(new SolidColorBrush(t.Accent)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(10, 0, 0, 10) }
-            };
-            if (on) { swatch.BorderBrush = Brushes.White; swatch.BorderThickness = new Thickness(2); }
-            var stack = new StackPanel();
-            stack.Children.Add(swatch);
-            stack.Children.Add(new TextBlock { Text = S.T(t.Name), FontSize = 13, FontWeight = on ? FontWeights.Bold : FontWeights.Normal, Opacity = on ? 1 : 0.7, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) });
-            var cell = new Border { CornerRadius = new CornerRadius(18), Padding = new Thickness(4), Margin = new Thickness(0, 0, 6, 6), Background = Brushes.Transparent, Child = stack };
-            Register(cell, () => { _c.Theme = theme.Id; Rebuild(); });
-            themes.Children.Add(cell);
-        }
-        left.Children.Add(themes);
-
-        left.Children.Add(Section(S.T("COLOR DE ACENTO")));
-        var accents = new WrapPanel();
-        foreach (var hex in Catalog.Accents)
-        {
-            var value = hex;
-            bool on = hex == _c.Accent;
-            var color = hex == null ? CurrentTheme.Accent : Catalog.Hex(hex);
-            UIElement inner = hex == null
-                ? new Grid { Children = { new Ellipse { Width = 30, Height = 30, Fill = Freeze(new SolidColorBrush(color)) }, new TextBlock { Text = "\uE790", FontFamily = IconFont, FontSize = 13, Foreground = Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } } }
-                : new Ellipse { Width = 30, Height = 30, Fill = Freeze(new SolidColorBrush(color)) };
-            var dot = new Border
-            {
-                Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Margin = new Thickness(0, 0, 6, 0),
-                Background = on ? Freeze(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF))) : Brushes.Transparent, Child = inner
-            };
-            Register(dot, () => { _c.Accent = value; Rebuild(); });
-            accents.Children.Add(dot);
-        }
-        left.Children.Add(accents);
-
-        var lower = new StackPanel { Orientation = Orientation.Horizontal };
-        var mode = new StackPanel { Margin = new Thickness(0, 0, 40, 0) };
-        mode.Children.Add(Section(S.T("MODO")));
-        var modes = new StackPanel { Orientation = Orientation.Horizontal };
-        modes.Children.Add(Chip(S.T("Oscuro"), !_c.LightMode, () => { _c.LightMode = false; Rebuild(); }));
-        modes.Children.Add(Chip(S.T("Claro"), _c.LightMode, () => { _c.LightMode = true; Rebuild(); }));
-        mode.Children.Add(modes);
-        lower.Children.Add(mode);
-        var layout = new StackPanel();
-        layout.Children.Add(Section(S.T("DISEÑO DE INICIO")));
-        var layouts = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (id, name) in Catalog.Layouts)
-        {
-            var value = id;
-            layouts.Children.Add(Chip(S.T(name), id == _c.Layout, () => { _c.Layout = value; Rebuild(); }));
-        }
-        layout.Children.Add(layouts);
-        lower.Children.Add(layout);
-        left.Children.Add(lower);
-
-        var head = new StackPanel { Orientation = Orientation.Horizontal };
-        head.Children.Add(Text(S.T("Hazlo tuyo"), 28, FontWeights.Bold));
-        head.Children.Add(new TextBlock { Text = S.T("Todo esto y mucho más se cambia luego en Personalizar."), FontSize = 15, Opacity = 0.62, Margin = new Thickness(16, 0, 0, 4), VerticalAlignment = VerticalAlignment.Bottom });
-
-        var grid = new Grid { Margin = new Thickness(0, 4, 0, 0) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
-        grid.Children.Add(left);
-        var preview = Preview();
-        preview.Margin = new Thickness(28, 22, 0, 0);
-        Grid.SetColumn(preview, 1);
-        grid.Children.Add(preview);
-
-        var body = new StackPanel();
-        body.Children.Add(head);
-        body.Children.Add(grid);
-        body.Children.Add(Buttons(Btn(S.T("Atrás"), false, () => Go(1)), Btn(S.T("Instalar"), true, StartInstall)));
-        var card = Card(1160, body, 90);
-        card.Padding = new Thickness(40, 30, 40, 28);
-        _page.Children.Add(card);
-        return first < 0 ? 0 : first;
-    }
-
-    private void Rebuild()
-    {
-        int keep = _fi;
-        Build();
-        _fi = Math.Clamp(keep, 0, _focus.Count - 1);
-        UpdateFocus(false);
-    }
-
-    private Border Preview()
-    {
-        var t = CurrentTheme;
-        var accent = Freeze(new SolidColorBrush(CurrentAccent));
-        bool light = _c.LightMode;
-        Brush ink = light ? Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x16, 0x1C))) : Brushes.White;
-        Brush bg = light
-            ? Freeze(new LinearGradientBrush(Color.FromRgb(0xEE, 0xF1, 0xF6), Color.FromRgb(0xD3, 0xD9, 0xE4), 70))
-            : Freeze(new LinearGradientBrush(new GradientStopCollection { new(t.Glow, 0), new(t.Mid, 0.55), new(t.Deep, 1) }, 70));
-        var g = new Grid();
-        var nav = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 16, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-        var home = new StackPanel();
-        home.Children.Add(new TextBlock { Text = S.T("Inicio"), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = ink });
-        home.Children.Add(new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = accent, Margin = new Thickness(0, 3, 0, 0) });
-        nav.Children.Add(home);
-        nav.Children.Add(new TextBlock { Text = S.T("Biblioteca"), FontSize = 12, Foreground = ink, Opacity = 0.6, Margin = new Thickness(16, 0, 0, 0) });
-        nav.Children.Add(new TextBlock { Text = S.T("Buscar"), FontSize = 12, Foreground = ink, Opacity = 0.6, Margin = new Thickness(16, 0, 0, 0) });
-        g.Children.Add(nav);
-        var title = new StackPanel { Margin = new Thickness(18, 50, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-        title.Children.Add(new TextBlock { Text = S.T("Tu juego"), FontSize = 20, FontWeight = FontWeights.Bold, Foreground = ink });
-        title.Children.Add(new TextBlock { Text = S.T("Jugado hace 2 días"), FontSize = 11, Foreground = ink, Opacity = 0.65, Margin = new Thickness(0, 2, 0, 0) });
-        g.Children.Add(title);
-        var (count, w, h) = _c.Layout switch
-        {
-            "compact" => (7, 38.0, 57.0),
-            "large" => (4, 64.0, 96.0),
-            "wide" => (3, 96.0, 54.0),
-            _ => (5, 48.0, 72.0)
-        };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 0, 0, 18), VerticalAlignment = VerticalAlignment.Bottom };
-        for (int i = 0; i < count; i++)
-        {
-            var color = Catalog.Hex(Catalog.CoverColors[i % Catalog.CoverColors.Length]);
-            row.Children.Add(new Border
-            {
-                Width = w, Height = h, CornerRadius = new CornerRadius(7), Margin = new Thickness(0, 0, 8, 0),
-                Background = Freeze(new LinearGradientBrush(color, Color.FromRgb((byte)(color.R * 0.35), (byte)(color.G * 0.35), (byte)(color.B * 0.35)), 70)),
-                BorderBrush = i == 0 ? accent : null, BorderThickness = new Thickness(i == 0 ? 2.5 : 0)
-            });
-        }
-        g.Children.Add(row);
-        g.Children.Add(new Border
-        {
-            CornerRadius = new CornerRadius(9), Background = Freeze(new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0))), Padding = new Thickness(9, 3, 9, 3),
-            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 10, 10, 0),
-            Child = new TextBlock { Text = S.T("Vista previa"), FontSize = 11, FontWeight = FontWeights.SemiBold }
-        });
-        return new Border
-        {
-            Height = 230, CornerRadius = new CornerRadius(18), Background = bg, ClipToBounds = true,
-            BorderBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF))), BorderThickness = new Thickness(1),
-            VerticalAlignment = VerticalAlignment.Top, Child = g
-        };
-    }
-
     private static readonly string[] Stages =
     {
-        "Comprobando el sistema", "Preparando el paquete", "Instalando Churrion", "Creando accesos directos", "Aplicando tu personalización"
+        "Comprobando el sistema", "Preparando el paquete", "Instalando Churrion", "Creando accesos directos", "Guardando tus preferencias"
     };
 
     private static readonly double[] StageWeight = { 0.04, 0.14, 0.68, 0.08, 0.06 };
@@ -528,7 +370,9 @@ public sealed class SetupWindow : Window
             Grid.SetColumn(buttons, 2);
             row.Children.Add(buttons);
             done.Children.Add(row);
-            if (ok) done.Children.Add(Text(S.T("Para usarlo como inicio del modo pantalla completa, ve a Configuración › Juegos › Experiencia de pantalla completa y elige Churrion."), 14, null, 0.62, new Thickness(72, 16, 0, 0)));
+            if (ok) done.Children.Add(Text(SetupEngine.GamingHomeIsOurs()
+                ? S.T("Churrion es la app de inicio de la experiencia de pantalla completa. Puedes cambiarlo en Configuración › Juegos.")
+                : S.T("Para usarlo como inicio del modo pantalla completa, ve a Configuración › Juegos › Experiencia de pantalla completa y elige Churrion."), 14, null, 0.62, new Thickness(72, 16, 0, 0)));
             var card = Card(780, done, 0, VerticalAlignment.Bottom);
             card.Margin = new Thickness(0, 0, 0, 56);
             card.Padding = new Thickness(30, 24, 30, 24);
@@ -569,7 +413,7 @@ public sealed class SetupWindow : Window
         _aumid = null;
         _stage = 0;
         _stageProgress = 0;
-        _step = 3;
+        _step = 2;
         Build();
         try
         {
@@ -682,7 +526,7 @@ public sealed class SetupWindow : Window
     {
         if (_busy) return;
         if (_step == 0) Close();
-        else if (_step == 3) { if (_aumid != null || _error != null) Close(); }
+        else if (_step == 2) { if (_aumid != null || _error != null) Close(); }
         else Go(_step - 1);
     }
 

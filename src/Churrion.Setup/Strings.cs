@@ -9,7 +9,6 @@ public static class S
     {
         ["Idioma"] = "Language",
         ["Opciones"] = "Options",
-        ["Personalizar"] = "Customize",
         ["Instalar"] = "Install",
         ["Te damos la bienvenida"] = "Welcome",
         ["Churrion reúne tus juegos de Steam, Epic, GOG y más en una interfaz de consola para tu portátil."] =
@@ -27,33 +26,21 @@ public static class S
         ["Abrir Churrion al terminar"] = "Open Churrion when finished",
         ["Se instala para tu usuario. Puedes desinstalarlo desde Configuración › Aplicaciones."] =
             "Installed for your user. You can uninstall it from Settings › Apps.",
-        ["Hazlo tuyo"] = "Make it yours",
-        ["Todo esto y mucho más se cambia luego en Personalizar."] = "You can change all this and much more later in Customize.",
-        ["TEMA"] = "THEME",
-        ["COLOR DE ACENTO"] = "ACCENT COLOR",
-        ["MODO"] = "MODE",
-        ["DISEÑO DE INICIO"] = "HOME LAYOUT",
-        ["Oscuro"] = "Dark",
-        ["Claro"] = "Light",
-        ["Vista previa"] = "Preview",
-        ["Inicio"] = "Home",
-        ["Biblioteca"] = "Library",
-        ["Buscar"] = "Search",
-        ["Tu juego"] = "Your game",
-        ["Jugado hace 2 días"] = "Played 2 days ago",
-        ["Del tema"] = "Theme",
         ["Comprobando el sistema"] = "Checking your system",
         ["Preparando el paquete"] = "Preparing the package",
         ["Instalando Churrion"] = "Installing Churrion",
         ["Creando accesos directos"] = "Creating shortcuts",
-        ["Aplicando tu personalización"] = "Applying your customization",
+        ["Guardando tus preferencias"] = "Saving your preferences",
         ["Churrion está listo"] = "Churrion is ready",
         ["Versión {0}"] = "Version {0}",
+        ["Inicio de la pantalla completa"] = "Full screen experience home",
+        ["Churrion se abre al entrar en la experiencia de pantalla completa de Windows"] = "Churrion opens when you enter the Windows full screen experience",
+        ["Churrion es la app de inicio de la experiencia de pantalla completa. Puedes cambiarlo en Configuración › Juegos."] =
+            "Churrion is the full screen experience home app. You can change this in Settings › Gaming.",
         ["Para usarlo como inicio del modo pantalla completa, ve a Configuración › Juegos › Experiencia de pantalla completa y elige Churrion."] =
             "To use it as the full screen experience home, go to Settings › Gaming › Full screen experience and choose Churrion.",
         ["Cerrar"] = "Close",
         ["Jugar"] = "Play",
-        ["Abriendo Churrion…"] = "Opening Churrion…",
         ["No se pudo instalar"] = "Installation failed",
         ["Registro guardado en {0}"] = "Log saved to {0}",
         ["La instalación se canceló."] = "The installation was cancelled.",
@@ -63,18 +50,8 @@ public static class S
         ["Churrion necesita Windows 11 24H2 o posterior."] = "Churrion needs Windows 11 24H2 or later.",
         ["Este instalador no contiene el paquete de Churrion."] =
             "This installer doesn't contain the Churrion package.",
-        ["Elegir"] = "Choose",
-        ["Mover"] = "Move",
-        ["Medianoche"] = "Midnight",
-        ["Brasa"] = "Ember",
-        ["Clásico"] = "Classic",
-        ["Compacto"] = "Compact",
-        ["Grande"] = "Large",
-        ["Panorámico"] = "Widescreen",
-        ["Instalando…"] = "Installing…",
         ["Abriendo Churrion en {0} s…"] = "Opening Churrion in {0} s…",
         ["Jugar ahora"] = "Play now",
-        ["No se pudo abrir Churrion"] = "Couldn't open Churrion"
     };
 
     public static string T(string es) => Lang == "en" && En.TryGetValue(es, out var en) ? en : es;

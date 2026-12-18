@@ -7,7 +7,7 @@ namespace HandheldLauncher;
 
 public partial class MainWindow
 {
-    private const int SetupSteps = 4;
+    private const int SetupSteps = 3;
 
     private bool SetupOpen => _popupOpen && _popupRoot == PopupKind.Setup;
 
@@ -60,7 +60,7 @@ public partial class MainWindow
                 items.Add(new("\uE72A", L.T("Continuar"), "", () => SetupGo(2)) { IsLink = true });
                 break;
 
-            case 2:
+            default:
                 title = L.T("Portadas");
                 sub = $"{stepText}  ·  {L.T("Opcional")}";
                 bool hasKey = !string.IsNullOrWhiteSpace(_settings.SteamGridDbApiKey);
@@ -74,16 +74,6 @@ public partial class MainWindow
                     })));
                 items.Add(new("\uE946", L.T("¿Cómo la consigo?"), "", () =>
                     ShowToast(L.T("Crea una cuenta gratis en steamgriddb.com y copia la clave en Perfil › Preferencias › API"), persist: true)));
-                items.Add(new("\uE72A", hasKey ? L.T("Continuar") : L.T("Ahora no"), "", () => SetupGo(3)) { IsLink = true });
-                break;
-
-            default:
-                title = L.T("Elige tu estilo");
-                sub = $"{stepText}  ·  {L.T("Muévete a los lados para cambiar")}";
-                items.Add(new("\uE790", L.T("Tema"), $"◀  {ThemeService.Current.Name}  ▶", () => SetupTheme(1)) { Adjust = SetupTheme });
-                items.Add(new(_layout.Icon, L.T("Diseño de inicio"), $"◀  {_layout.Label}  ▶", () => SetupLayout(1)) { Adjust = SetupLayout });
-                items.Add(new("\uE8A0", L.T("Posición de los juegos"), $"◀  {RowPositionLabel}  ▶", () => SetupRowPosition(1)) { Adjust = SetupRowPosition });
-                items.Add(new("\uE8C1", L.T("Nombre bajo la portada"), $"◀  {Customization.Name(Customization.CardTitleModes, Customization.Titles(_settings))}  ▶", () => SetupTitles(1)) { Adjust = SetupTitles });
                 items.Add(new("\uE768", L.T("Empezar"), L.T("Después verás un tour rápido de los botones"), FinishSetup) { IsLink = true });
                 break;
         }
@@ -108,45 +98,6 @@ public partial class MainWindow
         _settings.SetupStep = 1;
         SettingsService.Save(_settings);
         RestartApp();
-    }
-
-    private void SetupTheme(int dir)
-    {
-        var all = ThemeService.All;
-        int i = Array.FindIndex(all, t => t.Id == ThemeService.Current.Id);
-        _settings.Theme = all[(i + dir + all.Length) % all.Length].Id;
-        SettingsService.Save(_settings);
-        ThemeService.Apply(_settings.Theme);
-        UpdateTopUi();
-        ShowPopupPage(PopupKind.Setup, 0, L.T("Tema"));
-    }
-
-    private void SetupLayout(int dir)
-    {
-        var all = CardLayout.All;
-        int i = Array.FindIndex(all, l => l.Id == _layout.Id);
-        _settings.Layout = all[(i + dir + all.Length) % all.Length].Id;
-        SettingsService.Save(_settings);
-        ApplyCardLayout(refresh: true);
-        ShowPopupPage(PopupKind.Setup, 0, L.T("Diseño de inicio"));
-    }
-
-    private void SetupRowPosition(int dir)
-    {
-        int i = Math.Max(0, Array.FindIndex(RowPositions, p => p.Id == _settings.RowPosition));
-        _settings.RowPosition = RowPositions[(i + dir + RowPositions.Length) % RowPositions.Length].Id;
-        SettingsService.Save(_settings);
-        ApplyCardLayout(refresh: false);
-        ShowPopupPage(PopupKind.Setup, 0, L.T("Posición de los juegos"));
-    }
-
-    private void SetupTitles(int dir)
-    {
-        _settings.CardTitles = Customization.Cycle(Customization.CardTitleModes, Customization.Titles(_settings), dir);
-        SettingsService.Save(_settings);
-        Customization.Apply(_settings);
-        ApplyCardLayout(refresh: true);
-        ShowPopupPage(PopupKind.Setup, 0, L.T("Nombre bajo la portada"));
     }
 
     private void FinishSetup()

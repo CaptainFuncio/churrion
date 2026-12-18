@@ -86,7 +86,15 @@ From the top bar, press down to reach your notifications: A runs a notification'
 
 ## Installation
 
-Download the latest `ChurrionSetup.exe` from the releases and run it on the device. Then choose Churrion in **Settings › Gaming › Full screen experience** to use it as the full screen home. Updates install over the previous version, and Churrion is uninstalled from **Settings › Apps**.
+Download the latest `ChurrionSetup.exe` from the [releases](https://github.com/CaptainFuncio/churrion/releases) and run it on the device. The installer can set Churrion as the home app of the Windows full screen experience; you can also choose it later in **Settings › Gaming › Full screen experience**. New versions are offered inside Churrion and install themselves, and Churrion is uninstalled from **Settings › Apps**.
+
+## Issues and suggestions
+
+Found a bug or have an idea? [Open an issue](https://github.com/CaptainFuncio/churrion/issues/new/choose). You can also do it from the device: **Menu › Settings › Help** shows a QR code that takes you there on your phone.
+
+When reporting a bug, include your device, your Windows version, the Churrion version (**Menu › Settings › Updates**) and the steps to reproduce it. Logs in `%APPDATA%\HandheldLauncher` help a lot.
+
+Pull requests are not accepted (see [License](#license)), but every report and suggestion is read.
 
 ## SteamGridDB artwork
 
