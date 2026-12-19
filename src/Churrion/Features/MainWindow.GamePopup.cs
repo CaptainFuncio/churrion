@@ -162,7 +162,11 @@ public partial class MainWindow
             .ToArray();
 
     private static readonly (object? Value, string Name)[] LsVersions =
-        { ("LSFG3", "LSFG 3"), ("LSFG2", "LSFG 2") };
+        { ("LSFG4", "LSFG 4"), ("LSFG3", "LSFG 3"), ("LSFG2", "LSFG 2") };
+
+    private static bool IsLsfgNew(string? v) => v is "LSFG3" or "LSFG4";
+
+    private static string LsfgNew(LosslessOptions o) => o.FrameGeneration == "LSFG3" ? "LSFG3" : "LSFG4";
 
     private static readonly (object? Value, string Name)[] LsSizes =
         { (null, L.T("Predeterminado")), ("BALANCED", L.T("Equilibrada")), ("PERFORMANCE", L.T("Rendimiento")) };
@@ -221,7 +225,7 @@ public partial class MainWindow
         var o = p.Lossless ?? new LosslessOptions();
         bool scale = o.ScalingType == "FSR" && o.ScaleFactor is 0.0;
         bool noScale = o.ScalingType == "Off";
-        bool gen = o.FrameGeneration == "LSFG3" && o.Lsfg3Mode == "FIXED" && o.Lsfg3Multiplier == 2;
+        bool gen = IsLsfgNew(o.FrameGeneration) && o.Lsfg3Mode == "FIXED" && o.Lsfg3Multiplier == 2;
         bool noGen = o.FrameGeneration == "Off";
         return gen && noScale ? "smooth" : scale && noGen ? "sharp" : scale && gen ? "both" : "custom";
     }
@@ -255,7 +259,7 @@ public partial class MainWindow
             bool scale = id is "sharp" or "both", gen = id is "smooth" or "both";
             o.ScalingType = scale ? "FSR" : "Off";
             o.ScaleFactor = scale ? 0.0 : null;
-            o.FrameGeneration = gen ? "LSFG3" : "Off";
+            o.FrameGeneration = gen ? LsfgNew(o) : "Off";
             o.Lsfg3Mode = gen ? "FIXED" : null;
             o.Lsfg3Multiplier = gen ? 2 : null;
             o.Lsfg3Target = null;
@@ -283,7 +287,7 @@ public partial class MainWindow
         if (TileRow(tiles, big) is { } row) items.Add(row);
         if (!profile.LosslessScaling) return;
 
-        if (o.FrameGeneration is "LSFG3" or "LSFG2")
+        if (o.FrameGeneration is "LSFG4" or "LSFG3" or "LSFG2")
         {
             bool lowNow = IsLowLatency(o);
             items.Add(new("\uE945", L.T("Baja latencia"), YesNo(lowNow), () => UpdateLossless(game, x => SetLowLatency(x, !lowNow))));
@@ -324,7 +328,7 @@ public partial class MainWindow
             var adv = new List<MenuEntry>();
             if (scaling)
                 LsOption(adv, game, "\uE71E", L.T("Factor de escala"), LsFactors, o.ScaleFactor, (x, v) => x.ScaleFactor = (double?)v);
-            if (o.FrameGeneration is "LSFG3" or "LSFG2")
+            if (o.FrameGeneration is "LSFG4" or "LSFG3" or "LSFG2")
             {
                 LsOption(adv, game, "\uE8EF", L.T("Versión"), LsVersions, o.FrameGeneration, (x, v) =>
                 {
@@ -366,7 +370,7 @@ public partial class MainWindow
                 x.FrameGeneration = "Off";
                 break;
             case "adaptive":
-                x.FrameGeneration = "LSFG3";
+                x.FrameGeneration = LsfgNew(x);
                 x.Lsfg3Mode = "ADAPTIVE";
                 x.Lsfg3Target ??= 60;
                 break;
@@ -374,7 +378,7 @@ public partial class MainWindow
                 x.Lsfg2Mode = $"X{n}";
                 break;
             case int n:
-                x.FrameGeneration = "LSFG3";
+                x.FrameGeneration = LsfgNew(x);
                 x.Lsfg3Mode = "FIXED";
                 x.Lsfg3Multiplier = n;
                 break;
