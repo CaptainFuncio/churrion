@@ -328,6 +328,12 @@ public partial class MainWindow
                 BuildCustomProfileItems(items, cprof);
                 break;
 
+            case MenuPage.SystemUpdates:
+                sub = L.T("Ajustes");
+                title = L.T("Actualizaciones de Windows");
+                BuildSystemUpdatesPage(items);
+                break;
+
             case MenuPage.SettingsSearch:
                 sub = L.T("Ajustes");
                 title = L.F("«{0}»", _settingsQuery);
@@ -457,6 +463,7 @@ public partial class MainWindow
             items.Add(new("\uE72C", L.T("Buscar actualizaciones"), IsBusy("updates") ? L.T("Buscando…") : "",
                 () => RunBusy("updates", () => CheckUpdatesAsync(quiet: false))) { Busy = IsBusy("updates") });
 
+        BuildSystemUpdateItems(items);
         BuildBackupItems(items);
 
         items.Add(Section(L.T("Ayuda"), L.T("Problemas y sugerencias")));
@@ -781,6 +788,9 @@ public partial class MainWindow
                 break;
             case MenuPage.Platform:
                 BuildMenu(_platformFrom, label: _platform?.Name);
+                break;
+            case MenuPage.SystemUpdates:
+                BuildMenu(MenuPage.Settings, label: L.T("Actualizaciones de Windows"));
                 break;
             case MenuPage.AddGame when _browsePath != null:
                 var leaving = _browsePath;

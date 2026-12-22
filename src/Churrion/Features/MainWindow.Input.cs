@@ -21,6 +21,7 @@ public partial class MainWindow
 {
     private void OnPad(PadButton button)
     {
+        if (TryGuideInput(button)) return;
         if (!IsActive || WindowState == WindowState.Minimized) return;
         if (WindowList.Foreground().Handle != new WindowInteropHelper(this).Handle) return;
         HandleInput(button);
@@ -41,6 +42,11 @@ public partial class MainWindow
         });
         if (b == PadButton.A) Rumble(0.18, 40);
         else if (b == PadButton.B) Rumble(0.1, 30);
+        if (b == PadButton.Guide)
+        {
+            if (!_tourOpen && !_confirmOpen && !_kbOpen && !SetupOpen) OpenQuickMenu();
+            return;
+        }
         if (_tourOpen) { HandleTourInput(b); return; }
         if (_confirmOpen) { HandleConfirmInput(b); return; }
         if (_toastFocus >= 0) { HandleToastInput(b); return; }

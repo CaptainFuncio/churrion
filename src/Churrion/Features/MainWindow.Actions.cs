@@ -34,6 +34,7 @@ public partial class MainWindow
             }
             await LoadStoreIconsAsync();
             RefreshMenuIfOpen();
+            _ = DetectAppsAsync();
         }
         catch (Exception ex) { Debug.WriteLine($"Tiendas: {ex.Message}"); }
         finally { _storesDetecting = false; }

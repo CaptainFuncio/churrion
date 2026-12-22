@@ -3,7 +3,7 @@ using System.Windows.Threading;
 
 namespace HandheldLauncher.Services;
 
-public enum PadButton { Up, Down, Left, Right, A, B, X, Y, Start, Back, LB, RB, LT, RT }
+public enum PadButton { Up, Down, Left, Right, A, B, X, Y, Start, Back, LB, RB, LT, RT, Guide }
 
 public class GamepadService
 {
@@ -34,8 +34,23 @@ public class GamepadService
         public byte Type, Level;
     }
 
-    [DllImport("xinput1_4.dll")]
-    private static extern uint XInputGetState(uint userIndex, out XINPUT_STATE state);
+    [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
+    private static extern uint XInputGetStateBasic(uint userIndex, out XINPUT_STATE state);
+
+    [DllImport("xinput1_4.dll", EntryPoint = "#100")]
+    private static extern uint XInputGetStateEx(uint userIndex, out XINPUT_STATE state);
+
+    private static bool _noEx;
+
+    private static uint XInputGetState(uint userIndex, out XINPUT_STATE state)
+    {
+        if (!_noEx)
+        {
+            try { return XInputGetStateEx(userIndex, out state); }
+            catch (EntryPointNotFoundException) { _noEx = true; }
+        }
+        return XInputGetStateBasic(userIndex, out state);
+    }
 
     [DllImport("xinput1_4.dll")]
     private static extern uint XInputSetState(uint userIndex, ref XINPUT_VIBRATION vibration);
@@ -44,7 +59,7 @@ public class GamepadService
     private static extern uint XInputGetBatteryInformation(uint userIndex, byte devType, out XINPUT_BATTERY_INFORMATION info);
 
     private const ushort DPAD_UP = 0x0001, DPAD_DOWN = 0x0002, DPAD_LEFT = 0x0004, DPAD_RIGHT = 0x0008,
-                         START = 0x0010, BACK = 0x0020, LSHOULDER = 0x0100, RSHOULDER = 0x0200,
+                         START = 0x0010, BACK = 0x0020, LSHOULDER = 0x0100, RSHOULDER = 0x0200, GUIDE = 0x0400,
                          BTN_A = 0x1000, BTN_B = 0x2000, BTN_X = 0x4000, BTN_Y = 0x8000;
     private const int StickDeadzone = 16000;
 
@@ -184,6 +199,7 @@ public class GamepadService
         if ((b & BTN_Y) != 0) _now.Add(PadButton.Y);
         if ((b & START) != 0) _now.Add(PadButton.Start);
         if ((b & BACK) != 0) _now.Add(PadButton.Back);
+        if ((b & GUIDE) != 0) _now.Add(PadButton.Guide);
         if ((b & LSHOULDER) != 0) _now.Add(PadButton.LB);
         if ((b & RSHOULDER) != 0) _now.Add(PadButton.RB);
         if (s.Gamepad.bLeftTrigger > 120) _now.Add(PadButton.LT);
