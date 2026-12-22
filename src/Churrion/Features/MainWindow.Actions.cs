@@ -63,6 +63,7 @@ public partial class MainWindow
             }
         }
         if (!changed) return;
+        if (_shelfOpen) BuildShelf(keepSelection: true);
         foreach (var g in _all) g.SourceIcon = IconFor(g.Source);
     }
 
@@ -446,5 +447,49 @@ public partial class MainWindow
         AskConfirm("feedback", "\uE939", L.T("Problemas y sugerencias"),
             L.T("Escanea el código con el móvil para abrir un issue en GitHub. Cuéntanos qué ha pasado o qué te gustaría ver en Churrion."),
             L.T("Hecho"), () => { }, allowSkip: false, extra: QrView(UpdateService.IssuesUrl, null, UpdateService.IssuesText));
+    }
+
+    private void BuildBackupItems(List<MenuEntry> items)
+    {
+        var backups = BackupService.Find();
+        items.Add(Section(L.T("Copia de seguridad"), backups.Count > 0 ? L.F("Última: {0}", backups[0].Date.ToString("g")) : L.T("Ajustes, perfiles y portadas")));
+        foreach (var loc in BackupService.Locations())
+        {
+            var where = loc;
+            items.Add(new(where.Removable ? "\uE88E" : "\uE8B7", L.F("Exportar a {0}", where.Name), where.Removable ? "" : where.Folder, () =>
+            {
+                try
+                {
+                    BackupService.Export(where);
+                    ShowToast(L.F("Ajustes guardados en {0}", where.Name));
+                }
+                catch (Exception ex)
+                {
+                    Diagnostics.Write($"Exportar ajustes: {ex.Message}");
+                    ShowToast(L.T("No se pudo guardar la copia"));
+                }
+                BuildMenu(MenuPage.Settings, MenuList.SelectedIndex);
+            }));
+        }
+        foreach (var b in backups.Take(3))
+        {
+            var backup = b;
+            var detail = string.Join(" · ", new[] { backup.Date.ToString("g"), backup.Device, backup.Where.Name }.Where(x => x.Length > 0));
+            items.Add(new("\uE777", L.T("Restaurar copia"), detail, () => AskConfirm("restore-backup", "\uE777", L.T("¿Restaurar esta copia?"),
+                L.T("Se sustituirán tus ajustes, perfiles de juego, tiempo jugado y portadas personalizadas. Las cuentas conectadas se mantienen. La app se reiniciará."),
+                L.T("Restaurar"), () =>
+                {
+                    try
+                    {
+                        BackupService.Restore(backup.Path);
+                        RestartApp();
+                    }
+                    catch (Exception ex)
+                    {
+                        Diagnostics.Write($"Restaurar ajustes: {ex.Message}");
+                        ShowToast(L.T("No se pudo restaurar la copia"));
+                    }
+                }, allowSkip: false)));
+        }
     }
 }

@@ -253,6 +253,7 @@ public partial class MainWindow
 
     private void ShowHomeBody(bool show)
     {
+        if (!show) CloseShelf(animate: false);
         HomeBody.IsHitTestVisible = show;
         HomeBody.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, show ? Motion.Normal : Motion.Fast));
         if (_homeShift == null) HomeBody.RenderTransform = _homeShift = new TranslateTransform();
@@ -269,9 +270,21 @@ public partial class MainWindow
 
     private ResourceDictionary? _artInk;
 
+    private string? _artInkKey;
+
     private void ApplyArtInk()
     {
+        var key = ThemeService.Current?.Id + ThemeService.Light;
+        if (_artInk != null && _artInkKey != key)
+        {
+            foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer, NavBar })
+                e.Resources.MergedDictionaries.Remove(_artInk);
+            _artInk = null;
+        }
+        _artInkKey = key;
         _artInk ??= ThemeService.ArtInk();
+        foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer, NavBar })
+            e.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "InkBrush");
         foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer })
             if (!e.Resources.MergedDictionaries.Contains(_artInk)) e.Resources.MergedDictionaries.Add(_artInk);
         bool navOnArt = !_gridOpen || !ThemeService.Light;

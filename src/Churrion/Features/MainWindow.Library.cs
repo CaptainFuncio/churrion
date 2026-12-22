@@ -292,7 +292,7 @@ public partial class MainWindow
         for (int i = 0; i < _rows.Count; i++)
         {
             var row = _rows[i].Row;
-            row.IsActive = i == index && _topFocus == null && !(_tabsFocused && _rows[i].Installables);
+            row.IsActive = i == index && _topFocus == null && !_shelfOpen && !(_tabsFocused && _rows[i].Installables);
             PlaceRow(row, RowAvailable(i), Math.Sign(i - index), animate);
         }
         UpdateRowHint();
@@ -382,7 +382,15 @@ public partial class MainWindow
         var down = NextRow(+1);
         var up = NextRow(-1);
         var target = down ?? up;
-        if (target is not int t) { RowHint.Visibility = Visibility.Collapsed; return; }
+        if (target is not int t)
+        {
+            bool shelf = _stores.Count > 0 && RowAvailable(_rowIndex) && !ActiveRowInfo.Installables;
+            RowHint.Visibility = shelf ? Visibility.Visible : Visibility.Collapsed;
+            RowHintIcon.Text = "\uE70D";
+            RowHintText.Text = L.T("Tiendas");
+            RowHint.Tag = -2;
+            return;
+        }
         RowHint.Visibility = Visibility.Visible;
         RowHintIcon.Text = down != null ? "\uE70D" : "\uE70E";
         RowHintText.Text = _rows[t].Title;

@@ -139,6 +139,7 @@ public partial class MainWindow : Window
         _art = new ArtService(_settings);
         InitializeComponent();
         ApplyArtInk();
+        ThemeService.Changed += ApplyArtInk;
         L.Apply(this);
         InitBars();
         Application.Current.MainWindow = this;

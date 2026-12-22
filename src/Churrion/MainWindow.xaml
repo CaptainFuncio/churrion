@@ -908,6 +908,23 @@
                             <TextBlock x:Name="RowHintText" FontSize="{StaticResource FontBody}"/>
                         </StackPanel>
                     </Border>
+
+                    <Grid x:Name="Shelf" VerticalAlignment="Top" Margin="96,0,96,0" Visibility="Collapsed" Opacity="0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <TextBlock x:Name="ShelfTitle" Text="Tiendas" FontSize="{StaticResource FontSubtitle}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="ShelfCount" FontSize="{StaticResource FontBody}" Opacity="0.55" Margin="14,0,0,3" VerticalAlignment="Bottom"/>
+                            </StackPanel>
+                            <Rectangle Height="1" Fill="{DynamicResource Ink1A}" Margin="0,0,0,28"/>
+                            <Canvas x:Name="ShelfHost" Height="196">
+                                <StackPanel x:Name="ShelfItems" Orientation="Horizontal">
+                                    <StackPanel.RenderTransform>
+                                        <TranslateTransform x:Name="ShelfScroll"/>
+                                    </StackPanel.RenderTransform>
+                                </StackPanel>
+                            </Canvas>
+                        </StackPanel>
+                    </Grid>
                     </Grid>
 
                     <StackPanel x:Name="NavBar" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="80,48,0,0">

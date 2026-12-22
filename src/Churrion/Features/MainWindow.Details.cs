@@ -271,9 +271,20 @@ public partial class MainWindow
         if (g.Source == GameSource.Steam && SteamInstaller.TargetLibrary() is { } t)
         {
             var drive = (Path.GetPathRoot(t.Path) ?? t.Path).TrimEnd('\\');
-            return L.F("{0} libres en {1}", FormatSize(t.Free), drive);
+            return L.F("{0} libres en {1}", FormatSize(t.Free), L.F("Disco {0}", drive));
         }
         return L.F("Se instala con {0}", SourceName(g.Source));
+    }
+
+    private static string DriveLabel(string drive)
+    {
+        try
+        {
+            var label = new DriveInfo(drive).VolumeLabel;
+            if (!string.IsNullOrWhiteSpace(label)) return $"{label} ({drive})";
+        }
+        catch { }
+        return L.F("Disco {0}", drive);
     }
 
     private void UpdateDetailsUi()

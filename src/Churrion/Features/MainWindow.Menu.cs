@@ -457,6 +457,8 @@ public partial class MainWindow
             items.Add(new("\uE72C", L.T("Buscar actualizaciones"), IsBusy("updates") ? L.T("Buscando…") : "",
                 () => RunBusy("updates", () => CheckUpdatesAsync(quiet: false))) { Busy = IsBusy("updates") });
 
+        BuildBackupItems(items);
+
         items.Add(Section(L.T("Ayuda"), L.T("Problemas y sugerencias")));
         items.Add(new("\uE939", L.T("Informar de un problema o sugerencia"), "GitHub", ShowFeedback));
 

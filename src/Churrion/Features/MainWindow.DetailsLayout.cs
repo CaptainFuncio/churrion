@@ -363,8 +363,8 @@ public partial class MainWindow
             facts.Add((L.T("Logros"), $"{ach.Achieved} / {ach.Total}"));
         }
         else _detailsAch = null;
-        parts.Add(play && drive != null ? $"{SourceName(g.Source)} · {drive}" : SourceName(g.Source));
-        if (play && drive != null) facts.Add((L.T("Instalado en"), drive));
+        parts.Add(play && drive != null ? $"{SourceName(g.Source)} · {L.F("Disco {0}", drive)}" : SourceName(g.Source));
+        if (play && drive != null) facts.Add((L.T("Instalado en"), DriveLabel(drive)));
         facts.Add((L.T("Tienda"), SourceName(g.Source)));
 
         var text = string.Join("  ·  ", parts);

@@ -78,6 +78,9 @@ public static class ThemeService
         d["KeyCapBrush"] = F(new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)));
         d["SubtleBrush"] = F(new SolidColorBrush(Color.FromArgb(0xA6, 0xFF, 0xFF, 0xFF)));
         d["ChipBrush"] = F(new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)));
+        d["FocusTextBrush"] = Brushes.White;
+        var deep = Current?.BgDeep ?? Color.FromRgb(0x0B, 0x0C, 0x10);
+        foreach (var a in ScrimAlphas) d[$"Scrim{a:X2}"] = A(deep, a);
         return d;
     }
 
