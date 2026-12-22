@@ -21,7 +21,7 @@ public partial class MainWindow : Window
 {
     public const string AppName = "Churrion";
 
-    private enum MenuPage { Home, View, Platforms, Platform, AddGame, Customize, TopIcons, Settings, Themes, SettingsSearch, CustomProfile, SystemUpdates }
+    private enum MenuPage { Home, View, Platforms, Platform, AddGame, Customize, TopIcons, Settings, Themes, SettingsSearch, CustomProfile }
     private enum KbMode { Search, Text, GridSearch }
     private enum PopupKind { Wifi, Bluetooth, Volume, Display, Perf, Power, Game, Lossless, LosslessFine, Downloads, DownloadItem, Setup, Quick, Profile, Overlay }
 

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -14,66 +14,30 @@ public partial class MainWindow
 {
     private const double ShelfTileW = 228, ShelfTileH = 186, ShelfGap = 20, ShelfBlock = 300, ShelfBottom = 96;
 
-    private sealed class ShelfItem
-    {
-        public required string Name { get; init; }
-        public required string Detail { get; init; }
-        public ImageSource? Icon { get; init; }
-        public bool Dim { get; init; }
-        public required Action Activate { get; init; }
-        public object? Key { get; init; }
-    }
-
-    private sealed class ShelfRow
-    {
-        public required string Title { get; init; }
-        public required string Count { get; init; }
-        public List<ShelfItem> Items { get; } = new();
-        public List<Border> Tiles { get; } = new();
-        public TranslateTransform Scroll { get; } = new();
-        public int Index;
-    }
-
     private bool _shelfOpen;
-    private int _shelfRow;
+    private int _shelfIndex;
     private double _shelfShift;
-    private readonly List<ShelfRow> _shelfRows = new();
-    private List<AppEntry> _apps = new();
-    private bool _appsDetecting;
-
-    private async Task DetectAppsAsync()
-    {
-        if (_appsDetecting) return;
-        _appsDetecting = true;
-        try
-        {
-            var apps = await Task.Run(AppService.Detect);
-            foreach (var a in apps) await AppService.LoadIconAsync(a);
-            _apps = apps;
-            if (_shelfOpen) BuildShelf(keepSelection: true);
-        }
-        catch (Exception ex) { Diagnostics.Write($"Apps: {ex.Message}"); }
-        finally { _appsDetecting = false; }
-    }
+    private readonly List<StoreEntry> _shelfStores = new();
+    private readonly List<Border> _shelfTiles = new();
 
     private void OpenShelf()
     {
         if (_shelfOpen || _stores.Count == 0) return;
         _shelfOpen = true;
-        _shelfRow = 0;
         if (_homeShift == null) HomeBody.RenderTransform = _homeShift = new TranslateTransform();
 
         double rowBottom = RowsHost.Margin.Top + 415;
         double top = rowBottom + 56;
         _shelfShift = Math.Max(160, top + ShelfBlock - (1080 - ShelfBottom));
-        Shelf.Margin = new Thickness(96, top, 96, 0);
-        BuildShelf(keepSelection: false);
+        Shelf.Height = ShelfBlock;
+        Shelf.Margin = new Thickness(96, top, 96, 1080 - top - ShelfBlock);
 
+        BuildShelf(keepSelection: false);
         foreach (var st in _stores) st.PropertyChanged += ShelfStore_Changed;
 
         Shelf.Visibility = Visibility.Visible;
         Shelf.BeginAnimation(OpacityProperty, Anim(1, 260));
-        ScrollShelf(animate: true);
+        _homeShift.BeginAnimation(TranslateTransform.YProperty, Anim(-_shelfShift, 320));
         foreach (var e in new UIElement[] { InfoPanel, HintBar, RowHint })
             e.BeginAnimation(OpacityProperty, Anim(0, 160));
         ActiveRow.IsActive = false;
@@ -95,13 +59,6 @@ public partial class MainWindow
         ActivateRow(_rowIndex, animate: false);
     }
 
-    private void ScrollShelf(bool animate)
-    {
-        _homeShift?.BeginAnimation(TranslateTransform.YProperty, Anim(-(_shelfShift + _shelfRow * ShelfBlock), animate ? 320 : 1));
-        for (int r = 0; r < _shelfRows.Count; r++)
-            FocusShelf(_shelfRows[r], r == _shelfRow ? _shelfRows[r].Index : -1, animate);
-    }
-
     private void ShelfStore_Changed(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(StoreEntry.State) || !_shelfOpen) return;
@@ -110,123 +67,63 @@ public partial class MainWindow
 
     private void BuildShelf(bool keepSelection)
     {
-        var keep = keepSelection ? _shelfRows.Select(r => r.Index < r.Items.Count ? r.Items[r.Index].Key : null).ToList() : new();
-        _shelfRows.Clear();
-        ShelfRows.Children.Clear();
+        var keep = keepSelection && _shelfIndex < _shelfStores.Count ? _shelfStores[_shelfIndex] : null;
+        _shelfStores.Clear();
+        _shelfStores.AddRange(_stores.Where(s => s.State is StoreState.Installed or StoreState.Installing)
+            .Concat(_stores.Where(s => s.State is not (StoreState.Installed or StoreState.Installing))));
+        _shelfIndex = keep != null ? Math.Max(0, _shelfStores.IndexOf(keep)) : 0;
 
-        var stores = _stores.Where(s => s.State is StoreState.Installed or StoreState.Installing)
-            .Concat(_stores.Where(s => s.State is not (StoreState.Installed or StoreState.Installing))).ToList();
-        var storeRow = new ShelfRow { Title = L.T("Tiendas"), Count = L.F("{0} instaladas", stores.Count(s => s.State == StoreState.Installed)) };
-        foreach (var st in stores)
+        ShelfItems.Children.Clear();
+        _shelfTiles.Clear();
+        for (int i = 0; i < _shelfStores.Count; i++)
         {
-            var store = st;
-            storeRow.Items.Add(new ShelfItem
-            {
-                Name = store.Name, Detail = StoreDetail(store), Icon = store.Icon, Key = store,
-                Dim = store.State is not (StoreState.Installed or StoreState.Installing),
-                Activate = () => ActivateStore(store)
-            });
+            var tile = ShelfTile(_shelfStores[i], i);
+            _shelfTiles.Add(tile);
+            ShelfItems.Children.Add(tile);
         }
-        _shelfRows.Add(storeRow);
-
-        if (_apps.Count > 0)
-        {
-            var appRow = new ShelfRow { Title = L.T("Apps"), Count = L.F("{0} apps", _apps.Count) };
-            foreach (var a in _apps)
-            {
-                var app = a;
-                appRow.Items.Add(new ShelfItem
-                {
-                    Name = app.Name, Detail = L.T("Abrir"), Icon = app.Icon, Key = app.Id,
-                    Activate = () =>
-                    {
-                        if (AppService.Launch(app)) ShowToast(L.F("Abriendo {0}…", app.Name));
-                        else ShowError(L.F("No se pudo abrir {0}", app.Name));
-                    }
-                });
-            }
-            _shelfRows.Add(appRow);
-        }
-
-        for (int r = 0; r < _shelfRows.Count; r++)
-        {
-            var row = _shelfRows[r];
-            if (r < keep.Count && keep[r] != null) row.Index = Math.Max(0, row.Items.FindIndex(i => Equals(i.Key, keep[r])));
-            ShelfRows.Children.Add(ShelfRowView(row));
-        }
-        _shelfRow = Math.Clamp(_shelfRow, 0, _shelfRows.Count - 1);
-
-        double top = Shelf.Margin.Top, height = ShelfBlock * _shelfRows.Count;
-        Shelf.Height = height;
-        Shelf.Margin = new Thickness(96, top, 96, 1080 - top - height);
-        for (int r = 0; r < _shelfRows.Count; r++)
-            FocusShelf(_shelfRows[r], r == _shelfRow ? _shelfRows[r].Index : -1, animate: false);
+        int installed = _shelfStores.Count(s => s.State == StoreState.Installed);
+        ShelfCount.Text = L.F("{0} instaladas", installed);
+        FocusShelf(_shelfIndex, animate: false);
     }
 
-    private FrameworkElement ShelfRowView(ShelfRow row)
+    private Border ShelfTile(StoreEntry store, int index)
     {
-        var panel = new StackPanel { Height = ShelfBlock };
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
-        header.Children.Add(new TextBlock { Text = row.Title, FontSize = (double)FindResource("FontSubtitle"), FontWeight = FontWeights.SemiBold });
-        header.Children.Add(new TextBlock
-        {
-            Text = row.Count, FontSize = (double)FindResource("FontBody"), Opacity = 0.55,
-            Margin = new Thickness(14, 0, 0, 3), VerticalAlignment = VerticalAlignment.Bottom
-        });
-        panel.Children.Add(header);
-        var rule = new Rectangle { Height = 1, Margin = new Thickness(0, 0, 0, 28) };
-        rule.SetResourceReference(Shape.FillProperty, "Ink1A");
-        panel.Children.Add(rule);
+        bool installed = store.State is StoreState.Installed or StoreState.Installing;
+        var letters = Monogram(store.Name);
 
-        var items = new StackPanel { Orientation = Orientation.Horizontal, RenderTransform = row.Scroll };
-        for (int i = 0; i < row.Items.Count; i++)
-        {
-            var tile = ShelfTile(row, i);
-            row.Tiles.Add(tile);
-            items.Children.Add(tile);
-        }
-        var host = new Canvas { Height = ShelfTileH + 10 };
-        host.Children.Add(items);
-        panel.Children.Add(host);
-        return panel;
-    }
-
-    private Border ShelfTile(ShelfRow row, int index)
-    {
-        var item = row.Items[index];
         var circle = new Grid { Width = 76, Height = 76, HorizontalAlignment = HorizontalAlignment.Center };
-        var dot = new Ellipse { Fill = new SolidColorBrush(Color.FromArgb((byte)(item.Dim ? 0x10 : 0x1F), 0xFF, 0xFF, 0xFF)) };
+        var dot = new Ellipse { Fill = new SolidColorBrush(Color.FromArgb((byte)(installed ? 0x1F : 0x10), 0xFF, 0xFF, 0xFF)) };
         circle.Children.Add(dot);
-        if (item.Icon is { } icon)
+        if (store.Icon is { } icon)
         {
             dot.Visibility = Visibility.Collapsed;
             var img = new Image
             {
-                Source = icon, Width = 64, Height = 64, Stretch = Stretch.Uniform, Opacity = item.Dim ? 0.5 : 1,
+                Source = icon, Width = 64, Height = 64, Stretch = Stretch.Uniform, Opacity = installed ? 1 : 0.5,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
             };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             circle.Children.Add(img);
         }
         else
-        {
-            var letters = Monogram(item.Name);
             circle.Children.Add(new TextBlock
             {
                 Text = letters, FontSize = letters.Length > 1 ? 24 : 30, FontWeight = FontWeights.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                Opacity = item.Dim ? 0.45 : 0.92
+                Opacity = installed ? 0.92 : 0.45
             });
-        }
 
         var name = new TextBlock
         {
-            Text = item.Name, FontSize = 19, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 16, 12, 0), Opacity = item.Dim ? 0.55 : 1
+            Text = store.Name, FontSize = 19, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 16, 12, 0), Opacity = installed ? 1 : 0.55
         };
-        var detail = new TextBlock { Text = item.Detail, FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
-        if (item.Dim) detail.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-        else detail.Opacity = 0.55;
+        var detail = new TextBlock
+        {
+            Text = StoreDetail(store), FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0)
+        };
+        if (installed) detail.Opacity = 0.55;
+        else detail.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
 
         var body = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         body.Children.Add(circle);
@@ -250,16 +147,14 @@ public partial class MainWindow
             Background = new SolidColorBrush(Color.FromArgb(0x8C, 0x0E, 0x0C, 0x0B)),
             Margin = new Thickness(0, 0, ShelfGap, 0), Child = grid, Cursor = Cursors.Hand,
             RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(1, 1),
-            Tag = (dot, ring, item.Icon != null)
+            Tag = (dot, ring)
         };
         tile.SetResourceReference(Border.BorderBrushProperty, "Ink1A");
         tile.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            _shelfRow = _shelfRows.IndexOf(row);
-            row.Index = index;
-            ScrollShelf(animate: true);
-            item.Activate();
+            FocusShelf(index, animate: true);
+            ActivateStore(store);
         };
         return tile;
     }
@@ -271,20 +166,22 @@ public partial class MainWindow
         return char.ToUpperInvariant(first[0]).ToString();
     }
 
-    private void FocusShelf(ShelfRow row, int focus, bool animate)
+    private void FocusShelf(int index, bool animate)
     {
-        if (row.Tiles.Count == 0) return;
-        if (focus >= 0) focus = row.Index = Math.Clamp(focus, 0, row.Tiles.Count - 1);
-        for (int i = 0; i < row.Tiles.Count; i++)
+        if (_shelfTiles.Count == 0) return;
+        _shelfIndex = Math.Clamp(index, 0, _shelfTiles.Count - 1);
+        for (int i = 0; i < _shelfTiles.Count; i++)
         {
-            bool on = i == focus;
-            var tile = row.Tiles[i];
-            var (dot, ring, hasIcon) = ((Ellipse, Border, bool))tile.Tag;
+            bool on = i == _shelfIndex;
+            var tile = _shelfTiles[i];
+            var (dot, ring) = ((Ellipse, Border))tile.Tag;
             ring.BeginAnimation(OpacityProperty, Anim(on ? 1 : 0, animate ? 160 : 1));
-            if (!hasIcon)
+            if (_shelfStores[i].Icon != null) { }
+            else if (on) dot.SetResourceReference(Shape.FillProperty, "AccentBrush");
+            else
             {
-                if (on) dot.SetResourceReference(Shape.FillProperty, "AccentBrush");
-                else dot.Fill = new SolidColorBrush(Color.FromArgb((byte)(row.Items[i].Dim ? 0x10 : 0x1F), 0xFF, 0xFF, 0xFF));
+                bool installed = _shelfStores[i].State is StoreState.Installed or StoreState.Installing;
+                dot.Fill = new SolidColorBrush(Color.FromArgb((byte)(installed ? 0x1F : 0x10), 0xFF, 0xFF, 0xFF));
             }
             var scale = (ScaleTransform)tile.RenderTransform;
             double s = on ? 1.04 : 1;
@@ -294,28 +191,21 @@ public partial class MainWindow
 
         double visible = 1920 - 192;
         double step = ShelfTileW + ShelfGap;
-        double total = row.Tiles.Count * step - ShelfGap;
-        double offset = total <= visible ? 0 : Math.Clamp(row.Index * step - (visible - ShelfTileW) / 2, 0, total - visible);
-        row.Scroll.BeginAnimation(TranslateTransform.XProperty, Anim(-offset, animate ? 260 : 1));
+        double total = _shelfTiles.Count * step - ShelfGap;
+        double offset = total <= visible ? 0 : Math.Clamp(_shelfIndex * step - (visible - ShelfTileW) / 2, 0, total - visible);
+        ShelfScroll.BeginAnimation(TranslateTransform.XProperty, Anim(-offset, animate ? 260 : 1));
     }
 
     private void HandleShelfInput(PadButton b)
     {
-        var row = _shelfRows[_shelfRow];
         switch (b)
         {
-            case PadButton.Left: FocusShelf(row, row.Index - 1, animate: true); break;
-            case PadButton.Right: FocusShelf(row, row.Index + 1, animate: true); break;
+            case PadButton.Left: FocusShelf(_shelfIndex - 1, animate: true); break;
+            case PadButton.Right: FocusShelf(_shelfIndex + 1, animate: true); break;
             case PadButton.A:
-                if (row.Index < row.Items.Count) row.Items[row.Index].Activate();
-                break;
-            case PadButton.Down:
-                if (_shelfRow < _shelfRows.Count - 1) { _shelfRow++; ScrollShelf(animate: true); }
+                if (_shelfIndex < _shelfStores.Count) ActivateStore(_shelfStores[_shelfIndex]);
                 break;
             case PadButton.Up:
-                if (_shelfRow > 0) { _shelfRow--; ScrollShelf(animate: true); }
-                else CloseShelf();
-                break;
             case PadButton.B: CloseShelf(); break;
             case PadButton.Back: OpenMenu(); break;
             case PadButton.Start: OpenQuickMenu(); break;

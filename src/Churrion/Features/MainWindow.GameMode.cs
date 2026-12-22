@@ -17,7 +17,7 @@ public partial class MainWindow
         _gameMode = true;
         var gen = ++_gameModeGen;
 
-        if (!_settings.PerfShortcut && !_settings.GuideOverlay) _pad.Stop();
+        if (!_settings.PerfShortcut) _pad.Stop();
         _statusTimer.Stop();
         _progressTimer.Stop();
         _rescanTimer.Stop();

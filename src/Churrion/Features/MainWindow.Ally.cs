@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -35,7 +35,6 @@ public partial class MainWindow
 
     private void OnAllyButton(AllyKey key)
     {
-        if (key == AllyKey.CommandCenter && (_guideOpen || GuideAvailable)) { ToggleGuideFromDevice(); return; }
         if (!_splashDone || key != AllyKey.ArmouryCrateHold) return;
         bool front = IsActive && WindowState != WindowState.Minimized;
         if (!front || _tourOpen || _kbOpen) return;

@@ -90,7 +90,6 @@ public class AppSettings
     public bool PerfAlerts { get; set; } = true;
     public bool PerfPerGame { get; set; }
     public bool PerfShortcut { get; set; } = true;
-    public bool GuideOverlay { get; set; } = true;
     public List<string> PerfMetrics1 { get; set; } = new() { "fps" };
     public List<string> PerfMetrics2 { get; set; } = new() { "fps", "cpu", "gpu", "temp", "power", "battery" };
     public List<string> PerfMetrics3 { get; set; } = new() { "fps", "frametime", "cpu", "gpu", "temp", "power", "ram", "battery", "time" };
