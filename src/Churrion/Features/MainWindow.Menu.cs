@@ -201,6 +201,7 @@ public partial class MainWindow
                         ? L.F("{0} instaladas · {1} para instalar", _stores.Count(st => st.State == StoreState.Installed), storesMissing)
                         : L.F("{0} instaladas", _stores.Count(st => st.State == StoreState.Installed)),
                     () => BuildMenu(MenuPage.Platforms)) { IsLink = true });
+                items.Add(new("\uE71D", L.T("Apps"), L.F("{0} en Inicio", _apps.Count), () => BuildMenu(MenuPage.Apps)) { IsLink = true });
                 items.Add(MenuEntry.Header(L.T("Sistema")));
                 items.Add(new("\uE771", L.T("Personalizar"), ThemeService.Current.Name, () => BuildMenu(MenuPage.Customize)) { IsLink = true });
                 items.Add(new("\uE713", L.T("Ajustes"), L.Name(L.Current), () => BuildMenu(MenuPage.Settings)) { IsLink = true });
@@ -328,6 +329,23 @@ public partial class MainWindow
                 BuildCustomProfileItems(items, cprof);
                 break;
 
+            case MenuPage.Apps:
+                title = L.T("Apps");
+                BuildAppsPage(items);
+                break;
+
+            case MenuPage.PickApp:
+                sub = L.T("Apps");
+                title = L.T("Añadir app");
+                BuildPickAppPage(items);
+                break;
+
+            case MenuPage.Updates:
+                sub = L.T("Ajustes");
+                title = L.T("Actualizaciones");
+                BuildUpdatesPage(items);
+                break;
+
             case MenuPage.SettingsSearch:
                 sub = L.T("Ajustes");
                 title = L.F("«{0}»", _settingsQuery);
@@ -448,14 +466,12 @@ public partial class MainWindow
             })));
         items.Add(new("\uE72C", L.T("Volver a descargar el arte"), "", () => { CloseMenu(); ReloadArt(); }));
 
-        items.Add(Section(L.T("Actualizaciones"), _update is { } nu ? L.F("Nueva versión {0} ✓", nu.Tag) : L.F("Versión {0}", UpdateService.CurrentText)));
-        items.Add(new("\uE946", L.T("Versión"), UpdateService.CurrentText, () => { }));
-        if (_update is { } upd)
-            items.Add(new("\uE896", L.F("Instalar versión {0}", upd.Tag.TrimStart('v', 'V')), IsBusy("update-install") ? L.F("Descargando… {0} %", (int)(_updateProgress * 100)) : "",
-                () => RunBusy("update-install", InstallUpdateAsync)) { Busy = IsBusy("update-install") });
-        else
-            items.Add(new("\uE72C", L.T("Buscar actualizaciones"), IsBusy("updates") ? L.T("Buscando…") : "",
-                () => RunBusy("updates", () => CheckUpdatesAsync(quiet: false))) { Busy = IsBusy("updates") });
+        items.Add(Section(L.T("Actualizaciones"), UpdatesSummary));
+        items.Add(new("\uE895", L.T("Actualizaciones"), L.T("Churrion, Windows y drivers"), () =>
+        {
+            BuildMenu(MenuPage.Updates);
+            if (_sysUpdates == null && !_sysSearching && !_sysInstalling) _ = SearchSystemUpdatesAsync();
+        }) { IsLink = true, Busy = _sysSearching || _sysInstalling || IsBusy("update-install") });
 
         BuildBackupItems(items);
 
@@ -644,6 +660,7 @@ public partial class MainWindow
         MenuPage.Platforms => L.T("Tiendas"),
         MenuPage.AddGame => L.T("Añadir juego"),
         MenuPage.Customize => L.T("Personalizar"),
+        MenuPage.Apps => L.T("Apps"),
         _ => L.T("Ajustes")
     };
 
@@ -762,7 +779,7 @@ public partial class MainWindow
             CloseMenu();
             return;
         }
-        if (_page is MenuPage.View or MenuPage.Platforms or MenuPage.Customize or MenuPage.Settings ||
+        if (_page is MenuPage.View or MenuPage.Platforms or MenuPage.Customize or MenuPage.Settings or MenuPage.Apps ||
             (_page == MenuPage.AddGame && _browsePath == null))
         {
             BuildMenu(MenuPage.Home, label: RootLabel(_page));
@@ -781,6 +798,12 @@ public partial class MainWindow
                 break;
             case MenuPage.Platform:
                 BuildMenu(_platformFrom, label: _platform?.Name);
+                break;
+            case MenuPage.PickApp:
+                BuildMenu(MenuPage.Apps, label: L.T("Añadir app"));
+                break;
+            case MenuPage.Updates:
+                BuildMenu(MenuPage.Settings, label: L.T("Actualizaciones"));
                 break;
             case MenuPage.AddGame when _browsePath != null:
                 var leaving = _browsePath;

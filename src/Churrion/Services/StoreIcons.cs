@@ -69,15 +69,17 @@ public static class StoreIcons
         catch { return null; }
     }
 
-    public static async Task<BitmapSource?> FromWebAsync(StoreEntry s)
+    public static Task<BitmapSource?> FromWebAsync(StoreEntry s) =>
+        string.IsNullOrEmpty(s.IconDomain) ? Task.FromResult<BitmapSource?>(null) : FromDomainAsync(s.IconDomain, "store_" + s.WingetId);
+
+    public static async Task<BitmapSource?> FromDomainAsync(string domain, string key)
     {
-        if (string.IsNullOrEmpty(s.IconDomain)) return null;
-        var file = Path.Combine(AppPaths.Art, "store_" + s.WingetId + ".png");
+        var file = Path.Combine(AppPaths.Art, key + ".png");
         try
         {
             if (!File.Exists(file))
             {
-                var url = $"https://www.google.com/s2/favicons?domain={s.IconDomain}&sz=128";
+                var url = $"https://www.google.com/s2/favicons?domain={domain}&sz=128";
                 using var resp = await Http.GetAsync(url);
                 if (!resp.IsSuccessStatusCode) return null;
                 var bytes = await resp.Content.ReadAsByteArrayAsync();

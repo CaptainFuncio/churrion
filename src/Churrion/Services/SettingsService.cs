@@ -36,6 +36,8 @@ public class AppSettings
     public bool? SetupDone { get; set; }
     public int SetupStep { get; set; }
     public List<string> SkipConfirm { get; set; } = new();
+    public List<string> HiddenApps { get; set; } = new();
+    public List<CustomApp> CustomApps { get; set; } = new();
     public bool WelcomeDone { get; set; }
     public string? Language { get; set; }
     public bool LanguagePicked { get; set; }
