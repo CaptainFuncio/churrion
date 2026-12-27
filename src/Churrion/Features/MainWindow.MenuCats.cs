@@ -10,7 +10,7 @@ public partial class MainWindow
 {
     private static readonly MenuPage[] CatPages =
     {
-        MenuPage.Platforms, MenuPage.Apps, MenuPage.CatLibrary, MenuPage.CatHome,
+        MenuPage.Platforms, MenuPage.Apps, MenuPage.CatLibrary,
         MenuPage.CatLook, MenuPage.CatSystem, MenuPage.Updates, MenuPage.CatHelp, MenuPage.CatSearch
     };
 
@@ -22,10 +22,9 @@ public partial class MainWindow
     private static string CatTitle(MenuPage page) => page switch
     {
         MenuPage.Platforms => L.T("Tiendas"),
-        MenuPage.Apps => L.T("Apps"),
+        MenuPage.Apps => L.T("Aplicaciones"),
         MenuPage.CatLibrary => L.T("Biblioteca"),
-        MenuPage.CatHome => L.T("Inicio"),
-        MenuPage.CatLook => L.T("Apariencia"),
+        MenuPage.CatLook => L.T("Personalización"),
         MenuPage.CatSystem => L.T("Sistema"),
         MenuPage.Updates => L.T("Actualizaciones"),
         MenuPage.CatSearch => L.T("Buscar en ajustes"),
@@ -37,7 +36,6 @@ public partial class MainWindow
         MenuPage.Platforms => "\uE719",
         MenuPage.Apps => "\uE71D",
         MenuPage.CatLibrary => "\uE8F1",
-        MenuPage.CatHome => "\uE80F",
         MenuPage.CatLook => "\uE790",
         MenuPage.CatSystem => "\uE713",
         MenuPage.Updates => "\uE895",
@@ -94,8 +92,77 @@ public partial class MainWindow
         if (i < CatPages.Length && _page != CatPages[i]) BuildMenu(CatPages[i]);
     }
 
+    private int _lookTab;
+
+    private static readonly string[] LookTabs = { "Tema", "Fondo", "Inicio", "Ficha", "Barra" };
+
+    private void BuildLookTab(List<MenuEntry> items)
+    {
+        switch (_lookTab)
+        {
+            case 0: items.AddRange(SectionsOf(BuildCustomizeItems, "Perfiles", "Estilo")); break;
+            case 1: items.AddRange(SectionsOf(BuildCustomizeItems, "Fondo")); break;
+            case 2:
+                BuildViewItems(items);
+                items.AddRange(SectionsOf(BuildCustomizeItems, "Juegos"));
+                break;
+            case 3: items.AddRange(SectionsOf(BuildCustomizeItems, "Ficha del juego")); break;
+            default: items.AddRange(SectionsOf(BuildCustomizeItems, "Barra superior")); break;
+        }
+    }
+
+    private void UpdateMenuTabs()
+    {
+        bool on = _page == MenuPage.CatLook;
+        MenuTabs.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (!on) return;
+        MenuTabs.Children.Clear();
+        for (int i = 0; i < LookTabs.Length; i++)
+        {
+            int tab = i;
+            bool sel = i == _lookTab;
+            var text = new TextBlock { Text = L.T(LookTabs[i]), FontSize = (double)FindResource("FontBody"), FontWeight = sel ? FontWeights.SemiBold : FontWeights.Normal };
+            text.SetResourceReference(TextBlock.ForegroundProperty, sel ? "InkInverseBrush" : "InkBrush");
+            var chip = new Border { CornerRadius = new CornerRadius(20), Padding = new Thickness(20, 8, 20, 9), Margin = new Thickness(0, 0, 8, 0), Child = text, Cursor = Cursors.Hand };
+            chip.SetResourceReference(Border.BackgroundProperty, sel ? "AccentBrush" : "Ink1A");
+            chip.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                SetLookTab(tab, focusContent: true);
+            };
+            MenuTabs.Children.Add(chip);
+        }
+    }
+
+    private void SetLookTab(int tab, bool focusContent = false)
+    {
+        tab = (tab + LookTabs.Length) % LookTabs.Length;
+        if (tab == _lookTab && _page == MenuPage.CatLook) return;
+        _lookTab = tab;
+        if (focusContent) _menuCatsFocus = false;
+        BuildMenu(MenuPage.CatLook, _menuCatsFocus ? 0 : FirstSelectable());
+        SoundService.Play(UiSound.Tab);
+    }
+
+    private int FirstSelectable()
+    {
+        int i = 0;
+        foreach (var item in MenuList.Items)
+        {
+            if (item is MenuEntry { IsHeader: false }) return i;
+            i++;
+        }
+        return 0;
+    }
+
     private void HandleMenuInput(PadButton b)
     {
+        if (!_menuCatsFocus && _page == MenuPage.CatLook && b is PadButton.LB or PadButton.RB)
+        {
+            SetLookTab(_lookTab + (b == PadButton.RB ? 1 : -1));
+            if (MenuList.SelectedIndex < 0 || MenuList.SelectedItem is MenuEntry { IsHeader: true }) SelectListIndex(MenuList, FirstSelectable());
+            return;
+        }
         if (_menuCatsFocus)
         {
             switch (b)

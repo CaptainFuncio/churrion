@@ -178,13 +178,14 @@ public partial class MainWindow
 
     private void BuildMenu(MenuPage page, int select = 0, string? label = null)
     {
+        if (page is MenuPage.View or MenuPage.CatHome && _page != MenuPage.CatLook) _lookTab = 2;
         page = page switch
         {
-            MenuPage.Settings or MenuPage.Customize or MenuPage.View or MenuPage.SettingsSearch when _menuCat == MenuPage.CatSearch => MenuPage.CatSearch,
+            MenuPage.Settings or MenuPage.Customize or MenuPage.View or MenuPage.CatHome or MenuPage.SettingsSearch when _menuCat == MenuPage.CatSearch => MenuPage.CatSearch,
             MenuPage.SettingsSearch => MenuPage.CatSearch,
             MenuPage.Home => _menuCat,
-            MenuPage.View => MenuPage.CatHome,
-            MenuPage.Customize => _menuCat is MenuPage.CatHome or MenuPage.CatSystem ? _menuCat : MenuPage.CatLook,
+            MenuPage.View or MenuPage.CatHome => MenuPage.CatLook,
+            MenuPage.Customize => _menuCat is MenuPage.CatSystem ? _menuCat : MenuPage.CatLook,
             MenuPage.Settings => _menuCat is MenuPage.CatLibrary or MenuPage.CatHelp ? _menuCat : MenuPage.CatSystem,
             _ => page
         };
@@ -210,15 +211,9 @@ public partial class MainWindow
                 BuildLibraryCat(items);
                 break;
 
-            case MenuPage.CatHome:
-                title = L.T("Inicio");
-                BuildViewItems(items);
-                items.AddRange(SectionsOf(BuildCustomizeItems, "Juegos", "Ficha del juego"));
-                break;
-
             case MenuPage.CatLook:
-                title = L.T("Apariencia");
-                items.AddRange(SectionsOf(BuildCustomizeItems, "Perfiles", "Estilo", "Fondo", "Barra superior"));
+                title = L.T("Personalización");
+                BuildLookTab(items);
                 break;
 
             case MenuPage.CatSystem:
@@ -315,12 +310,12 @@ public partial class MainWindow
                 break;
 
             case MenuPage.Apps:
-                title = L.T("Apps");
+                title = L.T("Aplicaciones");
                 BuildAppsPage(items);
                 break;
 
             case MenuPage.PickApp:
-                sub = L.T("Apps");
+                sub = L.T("Aplicaciones");
                 title = L.T("Añadir app");
                 BuildPickAppPage(items);
                 break;
@@ -336,7 +331,7 @@ public partial class MainWindow
                 if (_settingsQuery.Length > 0) BuildSettingsSearch(items);
                 break;
         }
-        ShowMenuPreview(page is MenuPage.CatLook or MenuPage.CatHome or MenuPage.Themes or MenuPage.TopIcons or MenuPage.CustomProfile);
+        ShowMenuPreview(page is MenuPage.CatLook or MenuPage.Themes or MenuPage.TopIcons or MenuPage.CustomProfile);
         bool cat = IsCat(page);
         MenuSub.Text = sub;
         MenuSub.Visibility = cat ? Visibility.Collapsed : Visibility.Visible;
@@ -356,6 +351,7 @@ public partial class MainWindow
         if (_menuCatsFocus) MenuList.SelectedIndex = -1;
         else SelectListIndex(MenuList, at);
         BuildMenuCats();
+        UpdateMenuTabs();
         UpdateOverlayHints();
         QueueMenuPreviewMark();
     }
@@ -628,12 +624,15 @@ public partial class MainWindow
         switch (_page)
         {
             case MenuPage.Themes:
+                _lookTab = 0;
                 BuildMenu(MenuPage.CatLook, label: L.T("Tema"));
                 break;
             case MenuPage.TopIcons:
+                _lookTab = 4;
                 BuildMenu(MenuPage.CatLook, label: L.T("Iconos de la barra superior"));
                 break;
             case MenuPage.CustomProfile:
+                _lookTab = 0;
                 BuildMenu(MenuPage.CatLook, label: CurrentProfile?.Name);
                 break;
             case MenuPage.Platform:

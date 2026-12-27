@@ -90,6 +90,8 @@ public partial class MainWindow
             };
         else if (_menuOpen && _menuCatsFocus)
             hints = new (string, string?)[] { ("▲▼", L.T("Categoría")), ("A", L.T("Abrir")), ("B", L.T("Cerrar")) };
+        else if (_menuOpen && _page == MenuPage.CatLook)
+            hints = new (string, string?)[] { ("LB RB", L.T("Pestaña")), ("A", L.T("Elegir")), ("◀▶", L.T("Cambiar")), ("B", L.T("Atrás")) };
         else if (_menuOpen)
             hints = new (string, string?)[] { ("A", L.T("Elegir")), ("◀▶", L.T("Cambiar")), ("B", L.T("Atrás")) };
         DimScreenHints(hints != null);
@@ -99,6 +101,7 @@ public partial class MainWindow
             return;
         }
         FillHints(OverlayHintPanel, hints.Where(h => h.Label != null));
+        OverlayHintBox.Margin = _menuOpen && !_popupOpen ? new Thickness(1360, 0, 0, 32) : new Thickness(88, 0, 0, 32);
         OverlayHints.Visibility = Visibility.Visible;
     }
 

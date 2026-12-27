@@ -229,8 +229,8 @@ public partial class MainWindow
         GridEmpty.VerticalAlignment = search ? VerticalAlignment.Top : VerticalAlignment.Center;
         GridEmpty.Margin = new Thickness(0, search ? 40 : 0, 0, 0);
         GridYHint.Text = search ? L.T("Escribir") : L.T("Buscar");
-        GridLbHint.Text = search ? L.T("Apps") : L.T("Inicio");
-        GridRbHint.Text = L.T("Apps");
+        GridLbHint.Text = search ? L.T("Aplicaciones") : L.T("Inicio");
+        GridRbHint.Text = L.T("Aplicaciones");
         GridRbKey.Visibility = GridRbHint.Visibility = search || !AppsAvailable ? Visibility.Collapsed : Visibility.Visible;
         _gridQuery = "";
         _gridInfoId = null;

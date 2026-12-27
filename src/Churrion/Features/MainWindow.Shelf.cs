@@ -13,6 +13,8 @@ namespace HandheldLauncher;
 public partial class MainWindow
 {
     private const double ShelfTileW = 228, ShelfTileH = 186, ShelfGap = 20, ShelfBlock = 300, ShelfBottom = 96, ShelfTop = 200;
+    private const double AppsGridH = 1080 - ShelfTop - ShelfBottom - 90;
+    private static int AppsCols => Math.Max(1, (int)((1920 - 192 + ShelfGap) / (ShelfTileW + ShelfGap)));
 
     private sealed class ShelfItem
     {
@@ -247,7 +249,7 @@ public partial class MainWindow
 
         if (_shelfApps && AppsAvailable)
         {
-            var appRow = new ShelfRow { Title = L.T("Apps"), Count = L.F("{0} apps", _apps.Count), Apps = true };
+            var appRow = new ShelfRow { Title = L.T("Aplicaciones"), Count = L.F("{0} aplicaciones", _apps.Count), Apps = true };
             foreach (var a in Ordered(_apps, x => x.Id, _settings.ShelfAppOrder))
             {
                 var app = a;
@@ -296,6 +298,26 @@ public partial class MainWindow
         var rule = new Rectangle { Height = 1, Margin = new Thickness(0, 0, 0, 28) };
         rule.SetResourceReference(Shape.FillProperty, "Ink1A");
         panel.Children.Add(rule);
+
+        if (row.Apps)
+        {
+            panel.Height = double.NaN;
+            var grid = new WrapPanel { Width = AppsCols * (ShelfTileW + ShelfGap), RenderTransform = row.Scroll, Margin = new Thickness(0, 10, 0, 0) };
+            row.Panel = grid;
+            for (int i = 0; i < row.Items.Count; i++)
+            {
+                var tile = ShelfTile(row, i);
+                tile.Margin = new Thickness(0, 0, ShelfGap, ShelfGap);
+                row.Tiles.Add(tile);
+                grid.Children.Add(tile);
+            }
+            var clip = new Canvas { Height = AppsGridH, ClipToBounds = true, Margin = new Thickness(-10, -10, -10, 0) };
+            var inner = new Canvas { Margin = new Thickness(10, 0, 0, 0) };
+            inner.Children.Add(grid);
+            clip.Children.Add(inner);
+            panel.Children.Add(clip);
+            return panel;
+        }
 
         var items = new StackPanel { Orientation = Orientation.Horizontal, RenderTransform = row.Scroll };
         row.Panel = items;
@@ -379,17 +401,44 @@ public partial class MainWindow
             Tag = (dot, ring, item.Icon != null)
         };
         tile.SetResourceReference(Border.BorderBrushProperty, "Ink1A");
-        tile.PreviewTouchDown += (_, e) => ShelfTouchDown(row, index, e);
+        tile.PreviewTouchDown += (_, e) => { PressShelfTile(tile, true); ShelfTouchDown(row, index, e); };
+        tile.PreviewMouseLeftButtonDown += (_, _) => PressShelfTile(tile, true);
+        tile.MouseLeave += (_, _) => { if (!_shelfDragging) PressShelfTile(tile, false); };
+        tile.LostTouchCapture += (_, _) => { if (!_shelfDragging) PressShelfTile(tile, false); };
         tile.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            if (DateTime.UtcNow < _shelfDragQuiet) return;
+            PressShelfTile(tile, false);
+            if (DateTime.UtcNow < _shelfDragQuiet || _shelfDragging) return;
             _shelfRow = _shelfRows.IndexOf(row);
             row.Index = index;
             ScrollShelf(animate: true);
+            SoundService.Play(UiSound.Select);
+            FlashShelfTile(tile);
             item.Activate();
         };
         return tile;
+    }
+
+    private void PressShelfTile(Border tile, bool down)
+    {
+        if (tile.RenderTransform is not ScaleTransform scale) return;
+        bool focused = tile.Tag is (Ellipse, Border ring, bool) && ring.Opacity > 0.5;
+        double s = down ? 0.94 : focused ? 1.04 : 1;
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, Anim(s, down ? 70 : 160));
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, Anim(s, down ? 70 : 160));
+        tile.Background = new SolidColorBrush(down ? Color.FromArgb(0xB4, 0x2A, 0x24, 0x20) : Color.FromArgb(0x8C, 0x0E, 0x0C, 0x0B));
+    }
+
+    private void FlashShelfTile(Border tile)
+    {
+        if (tile.Child is not Grid grid) return;
+        var flash = new Border { CornerRadius = new CornerRadius(20), IsHitTestVisible = false, Opacity = 0.35 };
+        flash.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+        grid.Children.Add(flash);
+        var fade = new DoubleAnimation(0.35, 0, Motion.T(320));
+        fade.Completed += (_, _) => grid.Children.Remove(flash);
+        flash.BeginAnimation(OpacityProperty, fade);
     }
 
     private static string Monogram(string name)
@@ -420,6 +469,17 @@ public partial class MainWindow
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, Anim(s, animate ? 180 : 1));
         }
 
+        if (row.Apps)
+        {
+            double rowH = ShelfTileH + ShelfGap;
+            int cols = AppsCols, rows = (row.Tiles.Count + cols - 1) / cols;
+            int fit = Math.Max(1, (int)((AppsGridH - 10) / rowH));
+            int at = Math.Max(0, row.Index) / cols;
+            double top = Math.Clamp(at - (fit - 1), 0, Math.Max(0, rows - fit)) * rowH;
+            row.Scroll.BeginAnimation(TranslateTransform.YProperty, Anim(-top, animate ? 260 : 1));
+            return;
+        }
+
         double visible = 1920 - 192;
         double step = ShelfTileW + ShelfGap;
         double total = row.Tiles.Count * step - ShelfGap;
@@ -430,6 +490,7 @@ public partial class MainWindow
     private void HandleShelfInput(PadButton b)
     {
         var row = _shelfRows[_shelfRow];
+        if (row.Apps && HandleAppsGridInput(row, b)) return;
         switch (b)
         {
             case PadButton.Left: FocusShelf(row, Math.Max(0, row.Index - 1), animate: true); break;
@@ -465,9 +526,125 @@ public partial class MainWindow
         }
     }
 
+    private System.Windows.Threading.DispatcherTimer? _appHold;
+    private DateTime _appHoldStart;
+    private bool _appMoving;
+
+    private bool HandleAppsGridInput(ShelfRow row, PadButton b)
+    {
+        int cols = AppsCols, count = row.Items.Count, i = row.Index;
+        if (_appHold != null)
+        {
+            if (!_appMoving) return b == PadButton.A;
+            int to = b switch
+            {
+                PadButton.Left => i - 1,
+                PadButton.Right => i + 1,
+                PadButton.Up => i - cols,
+                PadButton.Down => i + cols,
+                _ => -1
+            };
+            if (to >= 0) MoveShelfItemTo(row, Math.Clamp(to, 0, count - 1));
+            return true;
+        }
+        switch (b)
+        {
+            case PadButton.Left: FocusShelf(row, Math.Max(0, i - 1), animate: true); return true;
+            case PadButton.Right: FocusShelf(row, Math.Min(count - 1, i + 1), animate: true); return true;
+            case PadButton.Up:
+                if (i - cols >= 0) FocusShelf(row, i - cols, animate: true);
+                else { FocusTop(Array.IndexOf(_topIcons, NavApps)); ScrollShelf(animate: true); }
+                return true;
+            case PadButton.Down:
+                if (i + cols < count) FocusShelf(row, i + cols, animate: true);
+                else if (i / cols < (count - 1) / cols) FocusShelf(row, count - 1, animate: true);
+                return true;
+            case PadButton.A:
+                if (i >= count) return true;
+                if (row.Items[i].OrderKey == null) { row.Items[i].Activate(); return true; }
+                StartAppHold(row);
+                return true;
+        }
+        return false;
+    }
+
+    private bool AHeld() => _pad.IsHeld(PadButton.A) || Keyboard.IsKeyDown(Key.Enter) || Keyboard.IsKeyDown(Key.Space);
+
+    private void StartAppHold(ShelfRow row)
+    {
+        _appMoving = false;
+        _appHoldStart = DateTime.UtcNow;
+        _appHold = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+        _appHold.Tick += (_, _) =>
+        {
+            bool held = AHeld();
+            if (!_shelfOpen || _menuOpen || _popupOpen) held = false;
+            if (!_appMoving)
+            {
+                if (!held)
+                {
+                    EndAppHold();
+                    var current = _shelfRows.ElementAtOrDefault(_shelfRow);
+                    if (_shelfOpen && current != null && current.Index < current.Items.Count) current.Items[current.Index].Activate();
+                }
+                else if ((DateTime.UtcNow - _appHoldStart).TotalMilliseconds >= 420)
+                {
+                    _appMoving = true;
+                    LiftShelfTile(true);
+                    Rumble(0.2, 40);
+                    SoundService.Play(UiSound.Open);
+                }
+                return;
+            }
+            if (!held)
+            {
+                EndAppHold();
+                if (_shelfOpen) LiftShelfTile(false);
+            }
+        };
+        _appHold.Start();
+    }
+
+    private void EndAppHold()
+    {
+        _appHold?.Stop();
+        _appHold = null;
+        _appMoving = false;
+    }
+
+    private void MoveShelfItemTo(ShelfRow row, int to)
+    {
+        int from = row.Index;
+        if (from >= row.Items.Count || row.Items[from].OrderKey == null) return;
+        var keys = row.Items.Where(x => x.OrderKey != null).Select(x => x.OrderKey!).ToList();
+        to = Math.Clamp(to, 0, keys.Count - 1);
+        if (to == from) return;
+        var key = keys[from];
+        keys.RemoveAt(from);
+        keys.Insert(to, key);
+        if (row.Apps) _settings.ShelfAppOrder = keys;
+        else _settings.ShelfStoreOrder = keys;
+        SettingsService.Save(_settings);
+        var moved = row.Items[from].Key;
+        BuildShelf(keepSelection: true);
+        var rebuilt = _shelfRows[_shelfRow];
+        rebuilt.Index = Math.Max(0, rebuilt.Items.FindIndex(x => Equals(x.Key, moved)));
+        for (int r = 0; r < _shelfRows.Count; r++)
+            FocusShelf(_shelfRows[r], r == _shelfRow ? _shelfRows[r].Index : -1, animate: false);
+        if (_appMoving) LiftShelfTile(true);
+        SoundService.Play(UiSound.Move);
+    }
+
+    private void MoveAppToEnd(string id)
+    {
+        var keys = Ordered(_apps, x => x.Id, _settings.ShelfAppOrder).Select(x => x.Id).Where(k => k != id).ToList();
+        keys.Add(id);
+        _settings.ShelfAppOrder = keys;
+    }
+
     private void AskRemoveApp(AppEntry app) =>
-        AskConfirm("remove-app", "\uE74D", L.F("¿Quitar {0} de Apps?", app.Name),
-            L.T("Solo se quita de Churrion; la app sigue instalada. Puedes volver a añadirla desde Menú › Apps."),
+        AskConfirm("remove-app", "\uE74D", L.F("¿Quitar {0} de Aplicaciones?", app.Name),
+            L.T("Solo se quita de Churrion; la app sigue instalada. Puedes volver a añadirla con «Añadir app»."),
             L.T("Quitar"), () => RemoveApp(app), allowSkip: true);
 
     private void RemoveApp(AppEntry app)
@@ -478,12 +655,12 @@ public partial class MainWindow
             _settings.HiddenApps.Add(app.Id);
         SettingsService.Save(_settings);
         ComposeApps(force: true);
-        ShowToast(L.F("{0} quitada de Apps", app.Name));
+        ShowToast(L.F("{0} quitada de Aplicaciones", app.Name));
     }
 
     private async Task AddAppAsync(InstalledApp picked)
     {
-        if (_settings.CustomApps.Any(c => c.Target == picked.Target)) { ShowToast(L.F("{0} ya está en Apps", picked.Name)); return; }
+        if (_settings.CustomApps.Any(c => c.Target == picked.Target)) { ShowToast(L.F("{0} ya está en Aplicaciones", picked.Name)); return; }
         var custom = new CustomApp { Name = picked.Name, Target = picked.Target };
         _settings.CustomApps.Add(custom);
         SettingsService.Save(_settings);
@@ -491,17 +668,21 @@ public partial class MainWindow
         entry.Icon = picked.Icon;
         await AppService.LoadIconAsync(entry);
         _apps.Add(entry);
+        MoveAppToEnd(entry.Id);
+        SettingsService.Save(_settings);
         ComposeApps(force: true);
-        ShowToast(L.F("{0} añadida a Apps", picked.Name));
+        ShowToast(L.F("{0} añadida a Aplicaciones", picked.Name));
         BuildMenu(MenuPage.Apps, label: picked.Name);
     }
 
     private void RestoreApp(AppEntry app)
     {
         _settings.HiddenApps.Remove(app.Id);
+        ComposeApps(force: true);
+        MoveAppToEnd(app.Id);
         SettingsService.Save(_settings);
         ComposeApps(force: true);
-        ShowToast(L.F("{0} añadida a Apps", app.Name));
+        ShowToast(L.F("{0} añadida a Aplicaciones", app.Name));
         BuildMenu(MenuPage.Apps, label: app.Name);
     }
 
@@ -569,7 +750,6 @@ public partial class MainWindow
 
         if (_installedApps == null || _installedLoading)
         {
-            items.Add(new("\uE72C", L.T("Buscando apps instaladas…"), "", () => { }) { Busy = true });
             if (_installedApps == null && !_installedLoading) _ = LoadInstalledAppsAsync();
             return;
         }
@@ -581,7 +761,7 @@ public partial class MainWindow
         hidden = hidden.Where(a => Match(a.Name)).ToList();
         list = list.Where(a => Match(a.Name)).ToList();
         if (list.Count == 0 && hidden.Count == 0) { items.Add(new("\uE946", L.F("Ninguna app coincide con «{0}»", _pickQuery), "", () => { })); return; }
-        items.Add(MenuEntry.Header(L.F("{0} apps", list.Count + hidden.Count)));
+        items.Add(MenuEntry.Header(L.F("{0} aplicaciones", list.Count + hidden.Count)));
         foreach (var a in hidden)
         {
             var app = a;
@@ -675,7 +855,21 @@ public partial class MainWindow
         }
         var row = _shelfRows[_shelfRow];
         if (row.Panel == null) return true;
-        double x = e.GetTouchPoint(row.Panel).Position.X;
+        var at = e.GetTouchPoint(row.Panel).Position;
+        if (row.Apps)
+        {
+            int col = Math.Clamp((int)Math.Floor(at.X / (ShelfTileW + ShelfGap)), 0, AppsCols - 1);
+            int line = Math.Max(0, (int)Math.Floor(at.Y / (ShelfTileH + ShelfGap)));
+            int to = Math.Clamp(line * AppsCols + col, 0, row.Items.Count - 1);
+            if (to != row.Index && row.Items[to].OrderKey != null)
+            {
+                MoveShelfItemTo(row, to);
+                LiftShelfTile(true);
+            }
+            e.Handled = true;
+            return true;
+        }
+        double x = at.X;
         int target = Math.Clamp((int)Math.Floor(x / (ShelfTileW + ShelfGap)), 0, row.Items.Count - 1);
         while (target != row.Index && row.Items[target].OrderKey != null)
         {

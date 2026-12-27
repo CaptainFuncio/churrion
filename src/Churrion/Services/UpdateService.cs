@@ -25,7 +25,7 @@ public static class UpdateService
 
     public static Version Current => Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
 
-    public static string CurrentText => $"{Current.Major}.{Current.Minor}.{Current.Build}";
+    public static string CurrentText => Current.Revision > 0 ? $"{Current.Major}.{Current.Minor}.{Current.Build}.{Current.Revision}" : $"{Current.Major}.{Current.Minor}.{Current.Build}";
 
     public static string LastReport { get; private set; } = "";
 

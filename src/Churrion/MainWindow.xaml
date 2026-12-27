@@ -944,7 +944,7 @@
                         </Border>
                         <Border x:Name="NavApps" Style="{StaticResource NavTab}" MouseLeftButtonUp="TopIcon_Click">
                             <Grid VerticalAlignment="Stretch">
-                                <TextBlock x:Name="NavAppsText" Text="Apps" FontSize="{StaticResource FontBody}" Opacity="0.72" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavAppsText" Text="Aplicaciones" FontSize="{StaticResource FontBody}" Opacity="0.72" VerticalAlignment="Center"/>
                                 <Border x:Name="NavAppsLine" Height="3" CornerRadius="2" Background="{DynamicResource AccentBrush}"
                                         VerticalAlignment="Bottom" Margin="0,0,0,6" Visibility="Hidden"/>
                             </Grid>
@@ -1065,7 +1065,7 @@
 
             <Viewbox Stretch="Uniform">
                 <Grid Width="1920" Height="1080">
-                    <c:GlassPanel x:Name="MenuPanel" Layer="Menu" Width="1300" Margin="16,16,16,104" Backdrop="False"
+                    <c:GlassPanel x:Name="MenuPanel" Layer="Menu" Width="1300" Margin="16,16,16,16" Backdrop="False"
                                   Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelEdgeBrush}"
                                   BorderThickness="1" HorizontalAlignment="Left" CornerRadius="24" Padding="0,40,0,0">
                         <c:GlassPanel.RenderTransform>
@@ -1115,6 +1115,7 @@
                                 <TextBlock x:Name="MenuSub" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
                                            Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock x:Name="MenuTitle" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel x:Name="MenuTabs" Orientation="Horizontal" Margin="0,16,0,0" Visibility="Collapsed"/>
                                 <Border x:Name="MenuPreview" Visibility="Collapsed" Width="400" Height="225" Margin="-4,14,0,0"
                                         HorizontalAlignment="Left"
                                         CornerRadius="{DynamicResource TileRadius}" BorderThickness="1"
@@ -1492,7 +1493,7 @@
 
         <Viewbox x:Name="OverlayHints" Stretch="Uniform" IsHitTestVisible="False" Visibility="Collapsed">
             <Grid Width="1920" Height="1080">
-                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="88,0,0,32" Height="48">
+                <Border x:Name="OverlayHintBox" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="88,0,0,32" Height="48">
                     <StackPanel x:Name="OverlayHintPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
                 </Border>
             </Grid>

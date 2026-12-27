@@ -436,7 +436,7 @@ public partial class MainWindow
             PopupPanel.Width = 560;
             PopupPanel.HorizontalAlignment = HorizontalAlignment.Right;
             PopupPanel.VerticalAlignment = VerticalAlignment.Stretch;
-            PopupPanel.Margin = new Thickness(0, 16, 16, 104);
+            PopupPanel.Margin = new Thickness(0, 16, 16, 16);
             PopupPanel.MaxHeight = double.PositiveInfinity;
             var r = (Application.Current.TryFindResource("PanelRadius") as CornerRadius?)?.TopLeft ?? 24;
             PopupPanel.CornerRadius = new CornerRadius(r);

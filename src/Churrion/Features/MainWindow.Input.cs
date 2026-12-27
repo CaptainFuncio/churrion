@@ -171,7 +171,7 @@ public partial class MainWindow
 
         if (btn != null)
         {
-            HandleInput(btn.Value);
+            if (!(e.IsRepeat && btn == PadButton.A)) HandleInput(btn.Value);
             e.Handled = true;
         }
         else if (e.Key == Key.F5)
