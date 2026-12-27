@@ -424,6 +424,12 @@ public partial class MainWindow
         items.Add(Section(L.T("Ayuda"), L.T("Problemas y sugerencias")));
         items.Add(new("\uE939", L.T("Informar de un problema o sugerencia"), "GitHub", ShowFeedback));
         items.Add(new("\uE7BE", L.T("Ver el tour de nuevo"), "", () => { CloseMenu(); StartTour(); }));
+        items.Add(new("\uE895", L.T("Repetir la configuración inicial"), "", () =>
+        {
+            CloseMenu();
+            _settings.SetupStep = 0;
+            StartSetup();
+        }));
 
         if (_settings.SkipConfirm.Count > 0)
             items.Add(new("\uE7BA", L.T("Volver a pedir confirmación"), L.F("{0} omitidas", _settings.SkipConfirm.Count), () =>

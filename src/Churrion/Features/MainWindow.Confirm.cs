@@ -22,10 +22,10 @@ public partial class MainWindow
     private bool _confirmOpen, _confirmSkip, _confirmAllowSkip;
     private int _confirmFocus;
     private string _confirmId = "";
-    private Action? _confirmAction, _confirmClosed;
+    private Action? _confirmAction, _confirmClosed, _confirmAlt;
 
     private void AskConfirm(string id, string icon, string title, string text, string ok, Action action, bool allowSkip,
-        UIElement? extra = null, Action? closed = null)
+        UIElement? extra = null, Action? closed = null, (string Label, Action Run)? alt = null)
     {
         if (allowSkip && _settings.SkipConfirm.Contains(id)) { action(); return; }
         _confirmId = id;
@@ -41,6 +41,9 @@ public partial class MainWindow
         ConfirmExtra.Content = extra;
         ConfirmExtra.Visibility = extra == null ? Visibility.Collapsed : Visibility.Visible;
         _confirmClosed = closed;
+        _confirmAlt = alt?.Run;
+        ConfirmAltText.Text = alt?.Label ?? "";
+        ConfirmAlt.Visibility = alt == null ? Visibility.Collapsed : Visibility.Visible;
         ConfirmSkipRow.Visibility = allowSkip ? Visibility.Visible : Visibility.Collapsed;
         _confirmOpen = true;
         UpdateConfirmUi();
@@ -105,6 +108,7 @@ public partial class MainWindow
         }
         Paint(ConfirmCancel, _confirmFocus == 1, false);
         Paint(ConfirmOk, _confirmFocus == 2, true);
+        if (_confirmAlt != null) Paint(ConfirmAlt, _confirmFocus == 3, false);
         ConfirmSkipRow.Background = _confirmFocus == 0 ? ThemeService.Ink(0x26) : Brushes.Transparent;
         ConfirmCheck.Visibility = _confirmSkip ? Visibility.Visible : Visibility.Collapsed;
         if (_confirmSkip) ConfirmBox.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
@@ -117,11 +121,16 @@ public partial class MainWindow
         {
             case PadButton.Left: if (_confirmFocus == 2) _confirmFocus = 1; break;
             case PadButton.Right: if (_confirmFocus == 1) _confirmFocus = 2; break;
-            case PadButton.Up: if (_confirmAllowSkip) _confirmFocus = 0; break;
-            case PadButton.Down: if (_confirmFocus == 0) _confirmFocus = 2; break;
+            case PadButton.Up:
+                if (_confirmAlt != null && _confirmFocus is 1 or 2) _confirmFocus = 3;
+                else if (_confirmAllowSkip) _confirmFocus = 0;
+                break;
+            case PadButton.Down: if (_confirmFocus is 0 or 3) _confirmFocus = 2; break;
+            case PadButton.Y: _confirmAlt?.Invoke(); break;
             case PadButton.A:
                 if (_confirmFocus == 0) _confirmSkip = !_confirmSkip;
                 else if (_confirmFocus == 1) { CloseConfirm(); return; }
+                else if (_confirmFocus == 3) _confirmAlt?.Invoke();
                 else { AcceptConfirm(); return; }
                 break;
             case PadButton.X:
@@ -136,6 +145,7 @@ public partial class MainWindow
     private void ConfirmDim_MouseDown(object sender, MouseButtonEventArgs e) => CloseConfirm();
     private void ConfirmCancel_Click(object sender, MouseButtonEventArgs e) { e.Handled = true; CloseConfirm(); }
     private void ConfirmOk_Click(object sender, MouseButtonEventArgs e) { e.Handled = true; AcceptConfirm(); }
+    private void ConfirmAlt_Click(object sender, MouseButtonEventArgs e) { e.Handled = true; _confirmAlt?.Invoke(); }
 
     private void ConfirmSkip_Click(object sender, MouseButtonEventArgs e)
     {

@@ -1098,5 +1098,13 @@ public static class L
         ["Conseguir la clave con el móvil"] = "Get the key with your phone",
         ["Si ya la tienes"] = "If you already have it",
         ["Guardada ✓"] = "Saved ✓",
+        ["Con LB y RB pasas entre Inicio, Biblioteca, Aplicaciones y Buscar. En Biblioteca filtras entre instalados y por instalar, como en la tienda de una consola."] = "LB and RB switch between Home, Library, Apps and Search. In Library you filter between installed and not installed, like a console store.",
+        ["El botón ⧉ abre el menú a la izquierda: tiendas, aplicaciones, biblioteca, personalización y ajustes."] = "The ⧉ button opens the menu on the left: stores, apps, library, personalization and settings.",
+        ["En Menú › Personalización cambias tema, fondo y tamaño viendo el resultado en directo. Toca tu foto arriba a la derecha para ver tus horas de juego."] = "In Menu › Personalization you change theme, background and size with a live preview. Tap your picture at the top right to see your playtime.",
+        ["Abrir la web en la consola"] = "Open the website on this device",
+        ["Copia la clave en la web y vuelve: Churrion la pegará sola"] = "Copy the key on the website and come back: Churrion will paste it for you",
+        ["No se pudo abrir el navegador"] = "Couldn't open the browser",
+        ["Repetir la configuración inicial"] = "Run the initial setup again",
+        ["Para tener portadas, fondos y logos en los juegos que no son de Steam, Churrion usa SteamGridDB. Al terminar te ayudo a conectarlo en un momento con el móvil."] = "For covers, backgrounds and logos on games that aren't from Steam, Churrion uses SteamGridDB. When we finish I'll help you connect it in a moment with your phone.",
     };
 }

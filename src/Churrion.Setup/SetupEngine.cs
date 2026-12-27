@@ -17,6 +17,7 @@ public sealed class SetupChoices
     public bool LaunchWhenDone { get; set; } = true;
     public bool GamingHome { get; set; } = true;
     public bool Update { get; set; }
+    public string? SgdbKey { get; set; }
 }
 
 public sealed class SetupFailed(string message) : Exception(message);
@@ -404,6 +405,8 @@ public static class SetupEngine
         {
             ["Language"] = c.Language
         };
+        if (c.SgdbKey is { } key && System.Text.RegularExpressions.Regex.IsMatch(key, "^[0-9a-fA-F]{32}$"))
+            data["SteamGridDbKey"] = key.ToLowerInvariant();
         File.WriteAllText(Path.Combine(dir, "setup-choices.json"), JsonSerializer.Serialize(data));
     }
 }

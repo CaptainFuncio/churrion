@@ -100,10 +100,12 @@ public sealed class SetupWindow : Window
         _focus.Clear();
         BuildSteps();
         _close.Visibility = _busy ? Visibility.Collapsed : Visibility.Visible;
+        if (_step != 2) StopClipWatch();
         int focus = _step switch
         {
             0 => BuildWelcome(),
             1 => BuildOptions(),
+            2 => BuildCovers(),
             _ => BuildProgress()
         };
         _fi = Math.Clamp(focus, 0, Math.Max(0, _focus.Count - 1));
@@ -118,7 +120,7 @@ public sealed class SetupWindow : Window
     private void BuildSteps()
     {
         _steps.Children.Clear();
-        string[] names = { S.T("Idioma"), S.T("Opciones"), S.T("Instalar") };
+        string[] names = { S.T("Idioma"), S.T("Opciones"), S.T("Portadas"), S.T("Instalar") };
         for (int i = 0; i < names.Length; i++)
         {
             bool on = i == _step, done = i < _step;
@@ -286,9 +288,132 @@ public sealed class SetupWindow : Window
         body.Children.Add(Toggle("\uE8FC", S.T("Acceso directo en el escritorio"), S.T("También aparece siempre en el menú Inicio"), () => _c.DesktopShortcut, () => _c.DesktopShortcut = !_c.DesktopShortcut));
         body.Children.Add(Toggle("\uE768", S.T("Abrir Churrion al terminar"), "", () => _c.LaunchWhenDone, () => _c.LaunchWhenDone = !_c.LaunchWhenDone));
         body.Children.Add(Text(S.T("Se instala para tu usuario. Puedes desinstalarlo desde Configuración › Aplicaciones."), 13.5, null, 0.55, new Thickness(4, 8, 0, 0)));
-        body.Children.Add(Buttons(Btn(S.T("Atrás"), false, () => Go(0)), Btn(S.T("Instalar"), true, StartInstall)));
+        body.Children.Add(Buttons(Btn(S.T("Atrás"), false, () => Go(0)), Btn(S.T("Continuar"), true, () => Go(2))));
         _page.Children.Add(Card(840, body, 110));
         return 0;
+    }
+
+    private const string SgdbUrl = "https://www.steamgriddb.com/profile/preferences/api";
+    private static readonly System.Text.RegularExpressions.Regex KeyPattern = new("^[0-9a-fA-F]{32}$");
+    private TextBox? _keyBox;
+    private TextBlock? _keyStatus;
+    private DispatcherTimer? _clipWatch;
+    private string? _clipSeen;
+
+    private static UIElement QrImage(string url, double size)
+    {
+        var holder = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(18), Background = Brushes.White, Padding = new Thickness(10), VerticalAlignment = VerticalAlignment.Top };
+        if (QrCode.Encode(url) is not { } qr) return holder;
+        int n = qr.GetLength(0);
+        var geo = new GeometryGroup { FillRule = FillRule.Nonzero };
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+                if (qr[y, x]) geo.Children.Add(new RectangleGeometry(new Rect(x, y, 1, 1)));
+        var drawing = new DrawingGroup();
+        drawing.Children.Add(new GeometryDrawing(Brushes.White, null, new RectangleGeometry(new Rect(-2, -2, n + 4, n + 4))));
+        drawing.Children.Add(new GeometryDrawing(Brushes.Black, null, geo));
+        drawing.Freeze();
+        var image = new Image { Source = new DrawingImage(drawing), Stretch = Stretch.Uniform };
+        RenderOptions.SetEdgeMode(image, EdgeMode.Aliased);
+        holder.Child = image;
+        return holder;
+    }
+
+    private int BuildCovers()
+    {
+        var body = new StackPanel();
+        body.Children.Add(Text(S.T("Portadas"), 28, FontWeights.Bold));
+        body.Children.Add(Text(S.T("Opcional. Con una clave gratuita de SteamGridDB, los juegos que no son de Steam tendrán portadas, fondos y logos."), 15, null, 0.62, new Thickness(0, 6, 0, 22)));
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition());
+        row.Children.Add(QrImage(SgdbUrl, 210));
+        var right = new StackPanel { Margin = new Thickness(34, 0, 0, 0) };
+        right.Children.Add(Text(S.T("1. Escanea el código con el móvil o abre la web aquí."), 15.5, null, 0.85));
+        right.Children.Add(Text(S.T("2. Inicia sesión gratis y pulsa «Generate API Key»."), 15.5, null, 0.85, new Thickness(0, 6, 0, 0)));
+        right.Children.Add(Text(S.T("3. Pega la clave aquí. Si la copias en este equipo, se pega sola."), 15.5, null, 0.85, new Thickness(0, 6, 0, 16)));
+        _keyBox = new TextBox
+        {
+            Text = _c.SgdbKey ?? "", FontSize = 17, Background = Brushes.Transparent, Foreground = Brushes.White, CaretBrush = Brushes.White,
+            BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center, MaxLength = 64
+        };
+        _keyBox.TextChanged += (_, _) =>
+        {
+            _c.SgdbKey = _keyBox.Text.Trim();
+            UpdateKeyStatus();
+        };
+        var box = new Border
+        {
+            Height = 56, CornerRadius = new CornerRadius(16), Padding = new Thickness(18, 0, 18, 0),
+            Background = Freeze(new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF))), Child = _keyBox
+        };
+        Register(box, () => { _keyBox.Focus(); Keyboard.Focus(_keyBox); _keyBox.SelectAll(); });
+        right.Children.Add(box);
+        _keyStatus = Text("", 13.5, null, 0.72, new Thickness(4, 8, 0, 0));
+        right.Children.Add(_keyStatus);
+        var web = Btn(S.T("Abrir la web aquí"), false, OpenSgdbWeb);
+        web.Margin = new Thickness(0, 12, 0, 0);
+        web.HorizontalAlignment = HorizontalAlignment.Left;
+        right.Children.Add(web);
+        Grid.SetColumn(right, 1);
+        row.Children.Add(right);
+        body.Children.Add(row);
+        body.Children.Add(Buttons(
+            Btn(S.T("Atrás"), false, () => Go(1)),
+            Btn(S.T("Saltar"), false, () => { _c.SgdbKey = null; StartInstall(); }),
+            Btn(S.T("Instalar"), true, StartInstall)));
+        _page.Children.Add(Card(920, body, 100));
+        UpdateKeyStatus();
+        StartClipWatch();
+        return 0;
+    }
+
+    private void UpdateKeyStatus()
+    {
+        if (_keyStatus == null) return;
+        var key = (_c.SgdbKey ?? "").Trim();
+        _keyStatus.Text = key.Length == 0 ? S.T("Puedes dejarlo vacío y hacerlo luego desde Churrion.")
+            : KeyPattern.IsMatch(key) ? S.T("Clave lista ✓")
+            : S.T("La clave tiene 32 letras y números.");
+    }
+
+    private void OpenSgdbWeb()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SgdbUrl) { UseShellExecute = true }); }
+        catch { }
+    }
+
+    private void StartClipWatch()
+    {
+        _clipSeen = ReadClipKey();
+        _clipWatch?.Stop();
+        _clipWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _clipWatch.Tick += (_, _) =>
+        {
+            var key = ReadClipKey();
+            if (key == null || key == _clipSeen || _keyBox == null) return;
+            _clipSeen = key;
+            _keyBox.Text = key;
+            if (_keyStatus != null) _keyStatus.Text = S.T("Clave detectada en el portapapeles ✓");
+        };
+        _clipWatch.Start();
+    }
+
+    private void StopClipWatch()
+    {
+        _clipWatch?.Stop();
+        _clipWatch = null;
+    }
+
+    private static string? ReadClipKey()
+    {
+        try
+        {
+            if (!Clipboard.ContainsText()) return null;
+            var t = Clipboard.GetText().Trim();
+            return KeyPattern.IsMatch(t) ? t.ToLowerInvariant() : null;
+        }
+        catch { return null; }
     }
 
     private static readonly string[] Stages =
@@ -413,7 +538,7 @@ public sealed class SetupWindow : Window
         _aumid = null;
         _stage = 0;
         _stageProgress = 0;
-        _step = 2;
+        _step = 3;
         Build();
         try
         {
@@ -526,7 +651,7 @@ public sealed class SetupWindow : Window
     {
         if (_busy) return;
         if (_step == 0) Close();
-        else if (_step == 2) { if (_aumid != null || _error != null) Close(); }
+        else if (_step == 3) { if (_aumid != null || _error != null) Close(); }
         else Go(_step - 1);
     }
 
@@ -552,6 +677,13 @@ public sealed class SetupWindow : Window
 
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if (Keyboard.FocusedElement is TextBox)
+        {
+            if (e.Key is not (Key.Enter or Key.Escape or Key.Up or Key.Down or Key.Tab)) return;
+            Keyboard.ClearFocus();
+            FocusManager.SetFocusedElement(this, this);
+            if (e.Key is Key.Enter or Key.Escape or Key.Tab) { e.Handled = true; return; }
+        }
         PadButton? b = e.Key switch
         {
             Key.Up => PadButton.Up,

@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Threading;
 using HandheldLauncher.Services;
@@ -21,7 +21,22 @@ public partial class MainWindow
             L.T("Escanea el código con el móvil, inicia sesión gratis y pulsa «Generate API Key». Si copias la clave en este equipo, Churrion la detecta y la guarda sola."),
             L.T("Escribir la clave"), () => AskSgdbKey(done), allowSkip: false,
             extra: QrView(SgdbKeyUrl, null, "steamgriddb.com  ›  Preferences  ›  API"),
-            closed: StopSgdbClipboardWatch);
+            closed: StopSgdbClipboardWatch,
+            alt: (L.T("Abrir la web en la consola"), OpenSgdbWeb));
+    }
+
+    private void OpenSgdbWeb()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SgdbKeyUrl) { UseShellExecute = true });
+            ShowToast(L.T("Copia la clave en la web y vuelve: Churrion la pegará sola"), persist: true);
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Write($"SteamGridDB: {ex.Message}");
+            ShowError(L.T("No se pudo abrir el navegador"));
+        }
     }
 
     private void AskSgdbKey(Action? done = null) =>

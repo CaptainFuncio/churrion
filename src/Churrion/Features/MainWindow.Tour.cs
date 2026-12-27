@@ -49,20 +49,24 @@ public partial class MainWindow
                 L.T("Muévete con la cruceta o el stick. A abre la ficha del juego para jugar y X sus opciones: favorito, Lossless Scaling, nombre y arte."),
                 () => RowRect(installed), installed, new[] { "dpad", "stick", "a", "x" }));
         _tour.Add(new(L.T("Secciones"),
-            L.T("Con LB y RB pasas entre Inicio, Biblioteca y Buscar. En Biblioteca filtras entre instalados y por instalar, como en la tienda de una consola."),
+            L.T("Con LB y RB pasas entre Inicio, Biblioteca, Aplicaciones y Buscar. En Biblioteca filtras entre instalados y por instalar, como en la tienda de una consola."),
             () => ElementRect(NavBar, 10), Pad: new[] { "lb", "rb" }));
         _tour.Add(new(L.T("Centro de control"),
             L.T("El botón ≡ abre el menú rápido a la derecha: Wi‑Fi, Bluetooth, sonido, brillo, descargas y energía sin salir del launcher."),
             () => ElementRect(TopBar, 10), Pad: new[] { "menu" }));
         _tour.Add(new(L.T("Menú"),
-            L.T("El botón ⧉ abre el menú a la izquierda: biblioteca, tiendas, personalizar y ajustes."),
+            L.T("El botón ⧉ abre el menú a la izquierda: tiendas, aplicaciones, biblioteca, personalización y ajustes."),
             () => null, Pad: new[] { "view" }));
         _tour.Add(new(L.T("Buscar y volver"),
             L.T("Y busca en todas tus tiendas mientras escribes y B te devuelve siempre a tus juegos. Abajo tienes siempre la guía de botones."),
             () => ElementRect(HintBar, 10), Pad: new[] { "y", "b" }));
         _tour.Add(new(L.T("Hazlo tuyo"),
-            L.T("En Menú › Personalizar cambias tema, fondo y tamaño viendo el resultado en directo. Toca tu foto arriba a la derecha para ver tus horas de juego."),
+            L.T("En Menú › Personalización cambias tema, fondo y tamaño viendo el resultado en directo. Toca tu foto arriba a la derecha para ver tus horas de juego."),
             () => null));
+        if (!HasSgdbKey)
+            _tour.Add(new(L.T("Portadas"),
+                L.T("Para tener portadas, fondos y logos en los juegos que no son de Steam, Churrion usa SteamGridDB. Al terminar te ayudo a conectarlo en un momento con el móvil."),
+                () => null));
 
         _tourIndex = 0;
         _tourOpen = true;
@@ -178,6 +182,12 @@ public partial class MainWindow
         fade.Completed += (_, _) => { if (!_tourOpen) TourLayer.Visibility = Visibility.Collapsed; };
         TourLayer.BeginAnimation(OpacityProperty, fade);
         GoHome();
+        if (!HasSgdbKey)
+        {
+            _settings.SgdbPromptShown = true;
+            SettingsService.Save(_settings);
+            Dispatcher.BeginInvoke(() => ShowSgdbKeyHelp(), System.Windows.Threading.DispatcherPriority.Background);
+        }
     }
 
     private void HandleTourInput(PadButton b)

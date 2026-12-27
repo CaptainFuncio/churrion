@@ -1734,6 +1734,15 @@
                             <TextBlock x:Name="ConfirmText" FontSize="{StaticResource FontBody}" Opacity="0.72" TextWrapping="Wrap" LineHeight="28"
                                        LineStackingStrategy="BlockLineHeight" TextAlignment="Center" Margin="8,0"/>
                             <ContentControl x:Name="ConfirmExtra" Visibility="Collapsed" Margin="0,24,0,0" HorizontalAlignment="Center" Focusable="False"/>
+                            <Border x:Name="ConfirmAlt" Visibility="Collapsed" Height="56" Margin="0,18,0,0" Padding="26,0" HorizontalAlignment="Center"
+                                    CornerRadius="{DynamicResource ItemRadius}" Cursor="Hand" MouseLeftButtonUp="ConfirmAlt_Click">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Border Style="{StaticResource KeyCap}" Width="28" Height="28" Margin="0,0,10,0">
+                                        <TextBlock Style="{StaticResource KeyCapText}" Text="Y" FontSize="13"/>
+                                    </Border>
+                                    <TextBlock x:Name="ConfirmAltText" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
                             <Border x:Name="ConfirmSkipRow" Margin="0,24,0,0" Padding="16,8" CornerRadius="{DynamicResource SmallRadius}" Cursor="Hand"
                                     HorizontalAlignment="Center" Background="Transparent" MouseLeftButtonUp="ConfirmSkip_Click">
                                 <StackPanel Orientation="Horizontal">

@@ -52,6 +52,18 @@ public static class S
             "This installer doesn't contain the Churrion package.",
         ["Abriendo Churrion en {0} s…"] = "Opening Churrion in {0} s…",
         ["Jugar ahora"] = "Play now",
+        ["Portadas"] = "Cover art",
+        ["Opcional. Con una clave gratuita de SteamGridDB, los juegos que no son de Steam tendrán portadas, fondos y logos."] =
+            "Optional. With a free SteamGridDB key, games that aren't from Steam get covers, backgrounds and logos.",
+        ["1. Escanea el código con el móvil o abre la web aquí."] = "1. Scan the code with your phone or open the website here.",
+        ["2. Inicia sesión gratis y pulsa «Generate API Key»."] = "2. Sign in for free and press “Generate API Key”.",
+        ["3. Pega la clave aquí. Si la copias en este equipo, se pega sola."] = "3. Paste the key here. If you copy it on this PC, it's pasted automatically.",
+        ["Abrir la web aquí"] = "Open the website here",
+        ["Saltar"] = "Skip",
+        ["Puedes dejarlo vacío y hacerlo luego desde Churrion."] = "You can leave it empty and do it later from Churrion.",
+        ["Clave lista ✓"] = "Key ready ✓",
+        ["La clave tiene 32 letras y números."] = "The key has 32 letters and numbers.",
+        ["Clave detectada en el portapapeles ✓"] = "Key detected from the clipboard ✓",
     };
 
     public static string T(string es) => Lang == "en" && En.TryGetValue(es, out var en) ? en : es;

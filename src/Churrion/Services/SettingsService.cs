@@ -225,6 +225,11 @@ public static class SettingsService
                 settings.Language = lang;
                 settings.LanguagePicked = true;
             }
+            if (Str("SteamGridDbKey") is { Length: 32 } sgdb)
+            {
+                settings.SteamGridDbApiKey = sgdb;
+                settings.SgdbPromptShown = true;
+            }
             if (settings.SetupDone != true && settings.LanguagePicked) settings.SetupStep = Math.Max(settings.SetupStep, 1);
         }
         catch { }

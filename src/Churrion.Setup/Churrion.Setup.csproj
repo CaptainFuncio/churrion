@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Churrion\Services\GamepadService.cs" Link="Shared\GamepadService.cs" />
+    <Compile Include="..\Churrion\Services\QrCode.cs" Link="Shared\QrCode.cs" />
     <Resource Include="..\Churrion\Assets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" />
     <Resource Include="..\..\branding\churrion-logo-horizontal-sin-fondo.png" Link="Images\logo.png" />
     <EmbeddedResource Include="payload\Churrion.msix" LogicalName="Churrion.msix" Condition="Exists('payload\Churrion.msix')" />
