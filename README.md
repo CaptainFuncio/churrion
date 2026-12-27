@@ -1,6 +1,6 @@
 # Churrion
 
-[![Support Churrion on Patreon](https://img.shields.io/badge/Support%20Churrion-Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/cw/CaptainFuncio)
+[![Support Churrion on Patreon](https://img.shields.io/badge/Support%20Churrion-Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/cw/CaptainFuncio) [![Follow on X](https://img.shields.io/badge/Follow-@CaptainFuncio-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/CaptainFuncio)
 [![Latest release](https://img.shields.io/github/v/release/CaptainFuncio/churrion?style=for-the-badge&color=F28C28)](https://github.com/CaptainFuncio/churrion/releases/latest)
 
 A console-style game launcher for Windows handhelds. Churrion replaces the desktop with a controller-first interface that brings every store, every game and the most common system controls into one place, so you never have to reach for the touchscreen or the Windows desktop.
@@ -93,7 +93,7 @@ Download the latest `ChurrionSetup.exe` from the [releases](https://github.com/C
 
 ## Issues and suggestions
 
-Found a bug or have an idea? [Open an issue](https://github.com/CaptainFuncio/churrion/issues/new/choose). You can also do it from the device: **Menu › Settings › Help** shows a QR code that takes you there on your phone.
+Found a bug or have an idea? [Open an issue](https://github.com/CaptainFuncio/churrion/issues/new/choose). You can also do it from the device: **Menu › Help** shows a QR code that takes you there on your phone.
 
 When reporting a bug, include your device, your Windows version, the Churrion version (**Menu › Settings › Updates**) and the steps to reproduce it. Logs in `%APPDATA%\HandheldLauncher` help a lot.
 
@@ -131,6 +131,16 @@ English and Spanish. Strings live in `Services/Loc.cs`.
 ## Support development
 
 Churrion is free and will stay free. It's built by one person in their spare time, so if it makes your handheld feel more like a console, consider buying me a virtual plate of churros on **[Patreon](https://www.patreon.com/cw/CaptainFuncio)**. Every supporter directly decides how much time goes into new features, more handhelds and bug fixes. Thank you! 🧡
+
+## Official channels
+
+The only official places for Churrion are:
+
+- **GitHub**: [github.com/CaptainFuncio/churrion](https://github.com/CaptainFuncio/churrion), for downloads, source code and issues
+- **Patreon**: [patreon.com/cw/CaptainFuncio](https://www.patreon.com/cw/CaptainFuncio)
+- **X (Twitter)**: [@CaptainFuncio](https://x.com/CaptainFuncio)
+
+Any other account, website or download claiming to be Churrion is not official. Only download Churrion from the GitHub releases page.
 
 ## Why "Churrion"?
 
