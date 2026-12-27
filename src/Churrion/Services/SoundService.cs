@@ -3,7 +3,7 @@ using System.Media;
 
 namespace HandheldLauncher.Services;
 
-public enum UiSound { Move, Select, Back, Open, Done, Tab, Apply, Error, Startup, Notice, Achievement, Warning, Connect, Disconnect, Launch, PowerOff }
+public enum UiSound { Move, Select, Back, Open, Done, Tab, Apply, Error, Startup, Notice, Warning, Connect, Disconnect, Launch, PowerOff }
 
 public static class SoundService
 {
@@ -75,7 +75,6 @@ public static class SoundService
         double f = select.Notes[0].Freq, v = select.Volume;
         double t = Math.Max(0.03, select.Notes[0].Seconds);
         specs[UiSound.Notice] = S(v, (f, t * 1.4), (f * 1.26, t * 1.4), (f * 1.5, t * 3));
-        specs[UiSound.Achievement] = S(v * 1.1, (f, t * 1.6), (f * 1.26, t * 1.6), (f * 1.5, t * 1.6), (f * 2, t * 6));
         specs[UiSound.Warning] = S(v * 1.05, (f * 0.6, t * 2.4), (f * 0.5, t * 2.4), (f * 0.6, t * 2.4), (f * 0.5, t * 3.6));
         specs[UiSound.Connect] = S(v, (f * 0.75, t * 1.4), (f * 1.12, t * 2.4));
         specs[UiSound.Disconnect] = S(v, (f * 1.12, t * 1.4), (f * 0.75, t * 2.4));

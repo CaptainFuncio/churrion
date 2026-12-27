@@ -38,6 +38,10 @@ public class AppSettings
     public List<string> SkipConfirm { get; set; } = new();
     public List<string> HiddenApps { get; set; } = new();
     public List<CustomApp> CustomApps { get; set; } = new();
+    public List<string> ShelfStoreOrder { get; set; } = new();
+    public bool ShelfStores { get; set; } = true;
+    public bool ShelfApps { get; set; } = true;
+    public List<string> ShelfAppOrder { get; set; } = new();
     public bool WelcomeDone { get; set; }
     public string? Language { get; set; }
     public bool LanguagePicked { get; set; }

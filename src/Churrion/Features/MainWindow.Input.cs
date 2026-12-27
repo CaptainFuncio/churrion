@@ -72,6 +72,13 @@ public partial class MainWindow
         if (b == PadButton.A && !_popupOpen && TryToastAction()) return;
         if (_popupOpen) { HandlePopupInput(b); return; }
         if (_gridOpen) { HandleGridInput(b); return; }
+        if (_shelfOpen)
+        {
+            if (_topFocus != null && _shelfApps) HandleAppsTopInput(b);
+            else if (_topFocus != null) HandleTopInput(b);
+            else HandleShelfInput(b);
+            return;
+        }
         if (_topFocus != null) { HandleTopInput(b); return; }
 
         if (_infoFocus >= 0)
@@ -79,8 +86,6 @@ public partial class MainWindow
             if (InfoButtonsAvailable) { HandleInfoInput(b); return; }
             SetInfoFocus(-1);
         }
-
-        if (_shelfOpen) { HandleShelfInput(b); return; }
 
         bool store = ActiveRowInfo.Installables;
         if (store && _tabsFocused)
@@ -120,7 +125,7 @@ public partial class MainWindow
                 break;
             case PadButton.Down:
                 if (NextRow(+1) is int down) SwitchRow(down);
-                else if (!store && HomeEmpty.Visibility != Visibility.Visible) OpenShelf();
+                else if (!store && HomeEmpty.Visibility != Visibility.Visible) OpenStoresShelf();
                 break;
             case PadButton.A:
                 if (HomeEmpty.Visibility == Visibility.Visible && HomeEmpty.Action is { } emptyAction) emptyAction();
@@ -215,7 +220,7 @@ public partial class MainWindow
     {
         if (_topFocus != null) FocusTop(null);
         if (RowHint.Tag is int t && t >= 0) SwitchRow(t);
-        else if (RowHint.Tag is -2) OpenShelf();
+        else if (RowHint.Tag is -2) OpenStoresShelf();
     }
 
     private void MenuList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)

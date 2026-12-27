@@ -7,20 +7,17 @@ using HandheldLauncher.Services;
 
 namespace HandheldLauncher;
 
-public enum NoticeKind { Info, Download, Achievement, Battery, Controller, ControllerOff }
+public enum NoticeKind { Info, Download, Battery, Controller, ControllerOff }
 
 public partial class MainWindow
 {
     private NoticeOverlay? _overlay;
     private DispatcherTimer? _noticeWatch;
     private int _batteryWarned = 100;
-    private (string Id, int Achieved)? _achWatch;
-    private bool _achBusy;
 
     private static (string Glyph, Color Tint, UiSound Sound, double Rumble, int Ms) NoticeStyle(NoticeKind kind) => kind switch
     {
         NoticeKind.Download => ("\uE73E", Color.FromRgb(0x8B, 0xE0, 0xA4), UiSound.Done, 0.25, 120),
-        NoticeKind.Achievement => ("\uE735", Color.FromRgb(0xF2, 0xD3, 0x5A), UiSound.Achievement, 0.45, 220),
         NoticeKind.Battery => ("\uE851", Color.FromRgb(0xFF, 0x7B, 0x7B), UiSound.Warning, 0.4, 300),
         NoticeKind.Controller => ("\uE7FC", Color.FromRgb(0x6F, 0xB7, 0xFF), UiSound.Connect, 0.35, 140),
         NoticeKind.ControllerOff => ("\uE7FC", Color.FromRgb(0x9A, 0xA4, 0xB2), UiSound.Disconnect, 0, 0),
@@ -58,7 +55,7 @@ public partial class MainWindow
     {
         if (_noticeWatch != null) return;
         _noticeWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        _noticeWatch.Tick += (_, _) => { CheckBattery(); _ = CheckAchievementsAsync(); };
+        _noticeWatch.Tick += (_, _) => CheckBattery();
         _noticeWatch.Start();
         HookPerfOverlay();
     }
@@ -78,30 +75,6 @@ public partial class MainWindow
             _batteryWarned = 20;
             Notice(NoticeKind.Battery, L.F("Batería baja · {0} %", p), L.T("Conecta el cargador"));
         }
-    }
-
-    private async Task CheckAchievementsAsync()
-    {
-        if (_achBusy) return;
-        if (_runningGameId == null || !_byId.TryGetValue(_runningGameId, out var g) || g.Source != GameSource.Steam || g.SteamAppId is not { } appId)
-        {
-            _achWatch = null;
-            return;
-        }
-        _achBusy = true;
-        try
-        {
-            var ach = await Task.Run(() => SteamExtras.ReadAchievements(appId));
-            if (ach is not { Total: > 0 }) return;
-            if (_achWatch is { } w && w.Id == g.Id && ach.Achieved > w.Achieved)
-            {
-                _achCache[g.Id] = ach;
-                Notice(NoticeKind.Achievement, L.T("Logro desbloqueado"), L.F("{0} · {1} de {2}", g.Title, ach.Achieved, ach.Total));
-            }
-            _achWatch = (g.Id, ach.Achieved);
-        }
-        catch { }
-        finally { _achBusy = false; }
     }
 
     private void UpdateOverlayHints()

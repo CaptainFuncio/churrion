@@ -384,7 +384,7 @@ public partial class MainWindow
         var target = down ?? up;
         if (target is not int t)
         {
-            bool shelf = _stores.Count > 0 && RowAvailable(_rowIndex) && !ActiveRowInfo.Installables;
+            bool shelf = StoresAvailable && RowAvailable(_rowIndex) && !ActiveRowInfo.Installables;
             RowHint.Visibility = shelf ? Visibility.Visible : Visibility.Collapsed;
             RowHintIcon.Text = "\uE70D";
             RowHintText.Text = L.T("Tiendas");
@@ -465,6 +465,7 @@ public partial class MainWindow
 
     private void GoHome()
     {
+        if (_shelfOpen) CloseAppsPage();
         if (_topFocus != null) FocusTop(null);
         if (_tabsFocused) FocusTabs(false);
         int home = _rows.FindIndex(r => !r.Installables);

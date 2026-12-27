@@ -154,7 +154,7 @@ public partial class MainWindow : Window
         AddRow(false);
         AddRow(true);
         ApplyCardLayout(refresh: false);
-        _topIcons = new[] { NavHome, NavInstall, NavSearch, TopDownloads, TopStatus, TopProfile, TopPower };
+        _topIcons = new[] { NavHome, NavInstall, NavApps, NavSearch, TopDownloads, TopStatus, TopProfile, TopPower };
         ProfileInitial.Text = Environment.UserName.Length > 0 ? Environment.UserName[..1].ToUpperInvariant() : "?";
         _ = LoadProfileAsync();
         foreach (var slot in new[] { SlotA, SlotB })

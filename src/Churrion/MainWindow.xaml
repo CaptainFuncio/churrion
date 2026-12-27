@@ -137,7 +137,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="LabelText" Text="{Binding Label}" FontSize="{StaticResource FontBody}" TextTrimming="CharacterEllipsis"/>
                         <Border x:Name="BarHit" Background="Transparent" Margin="0,1,0,-10" Padding="0,8,0,8"
-                                Visibility="Collapsed" PreviewMouseLeftButtonDown="Bar_MouseDown">
+                                Visibility="Collapsed" PreviewMouseLeftButtonDown="Bar_MouseDown" PreviewTouchDown="Bar_TouchDown">
                             <ProgressBar x:Name="BarView" Style="{StaticResource MiniBar}" Value="{Binding BarValue, Mode=OneWay}"
                                          IsHitTestVisible="False"/>
                         </Border>
@@ -367,7 +367,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="LabelText" Text="{Binding Label}" FontSize="{StaticResource FontBody}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
                         <Border x:Name="BarHit" Background="Transparent" Margin="0,1,0,-10" Padding="0,8,0,8"
-                                Visibility="Collapsed" PreviewMouseLeftButtonDown="Bar_MouseDown">
+                                Visibility="Collapsed" PreviewMouseLeftButtonDown="Bar_MouseDown" PreviewTouchDown="Bar_TouchDown">
                             <ProgressBar Style="{StaticResource MiniBar}" Value="{Binding BarValue, Mode=OneWay}" IsHitTestVisible="False"/>
                         </Border>
                     </StackPanel>
@@ -706,6 +706,11 @@
 
 
             <Rectangle x:Name="BgDim" IsHitTestVisible="False" Fill="Black" Opacity="0"/>
+            <Grid x:Name="ShelfBackdrop" IsHitTestVisible="False" Opacity="0" Visibility="Collapsed">
+                <Rectangle x:Name="ShelfBgBase"/>
+                <Rectangle x:Name="ShelfBgGlow"/>
+                <Rectangle x:Name="ShelfBgSheen"/>
+            </Grid>
 
             <Grid x:Name="GridLayer" Visibility="Collapsed" Background="{DynamicResource ThemeBg}">
                 <Grid.RenderTransform>
@@ -909,9 +914,17 @@
                         </StackPanel>
                     </Border>
 
-                    <Grid x:Name="Shelf" VerticalAlignment="Top" Margin="96,0,96,0" Visibility="Collapsed" Opacity="0">
-                        <StackPanel x:Name="ShelfRows"/>
                     </Grid>
+
+                    <Grid x:Name="Shelf" Visibility="Collapsed" Opacity="0">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="ShelfSlide"/>
+                        </Grid.RenderTransform>
+                        <StackPanel x:Name="ShelfRows" VerticalAlignment="Top" Margin="96,200,96,0">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform x:Name="ShelfScrollY"/>
+                            </StackPanel.RenderTransform>
+                        </StackPanel>
                     </Grid>
 
                     <StackPanel x:Name="NavBar" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="80,48,0,0">
@@ -926,6 +939,13 @@
                             <Grid VerticalAlignment="Stretch">
                                 <TextBlock x:Name="NavInstallText" Text="Biblioteca" FontSize="{StaticResource FontBody}" Opacity="0.72" VerticalAlignment="Center"/>
                                 <Border x:Name="NavInstallLine" Height="3" CornerRadius="2" Background="{DynamicResource AccentBrush}"
+                                        VerticalAlignment="Bottom" Margin="0,0,0,6" Visibility="Hidden"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="NavApps" Style="{StaticResource NavTab}" MouseLeftButtonUp="TopIcon_Click">
+                            <Grid VerticalAlignment="Stretch">
+                                <TextBlock x:Name="NavAppsText" Text="Apps" FontSize="{StaticResource FontBody}" Opacity="0.72" VerticalAlignment="Center"/>
+                                <Border x:Name="NavAppsLine" Height="3" CornerRadius="2" Background="{DynamicResource AccentBrush}"
                                         VerticalAlignment="Bottom" Margin="0,0,0,6" Visibility="Hidden"/>
                             </Grid>
                         </Border>

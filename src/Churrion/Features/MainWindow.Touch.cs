@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -29,7 +29,7 @@ public partial class MainWindow
     private double TouchScale => Math.Max(0.1, ActualWidth / 1920.0);
 
     private bool CanDragRows =>
-        _splashDone && !_menuOpen && !_popupOpen && !_kbOpen && !_artPickerOpen && !_switcherOpen && !_tourOpen &&
+        _splashDone && !_menuOpen && !_popupOpen && !_kbOpen && !_artPickerOpen && !_switcherOpen && !_tourOpen && !_shelfOpen &&
         !_launchOpen && !_gridOpen && !_confirmOpen && !_detailsOpen;
 
     private bool RecentlySwiped => DateTime.UtcNow < _swipeUntil;
@@ -46,6 +46,7 @@ public partial class MainWindow
 
     private void Window_PreviewTouchMove(object sender, TouchEventArgs e)
     {
+        if (TouchBarMove(e) || ShelfTouchMove(e)) return;
         if (e.TouchDevice.Id != _touchId) return;
         var p = e.GetTouchPoint(this).Position;
         double dx = p.X - _touchStart.X, dy = p.Y - _touchStart.Y, scale = TouchScale;
@@ -91,6 +92,7 @@ public partial class MainWindow
 
     private void Window_PreviewTouchUp(object sender, TouchEventArgs e)
     {
+        if (TouchBarUp(e) || ShelfTouchUp(e)) { if (e.TouchDevice.Id == _touchId) _touchId = -1; return; }
         if (e.TouchDevice.Id != _touchId) return;
         _touchId = -1;
         if (_dragRow != null)
@@ -118,7 +120,7 @@ public partial class MainWindow
         }
 
         if (!_splashDone || _menuOpen || _popupOpen || _kbOpen || _artPickerOpen || _switcherOpen || _tourOpen || _launchOpen ||
-            _gridOpen || _confirmOpen || _detailsOpen) return;
+            _gridOpen || _confirmOpen || _detailsOpen || _shelfOpen) return;
 
         if (Math.Abs(dy) > 90 * scale && Math.Abs(dy) > Math.Abs(dx) * 1.4)
         {

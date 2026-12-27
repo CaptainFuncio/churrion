@@ -59,9 +59,9 @@ public partial class MainWindow
         if (!_radios.WifiOn) return;
 
         items.Add(MenuEntry.Header(L.T("Redes")));
-        if (_wifiNets == null)
+        if (_wifiNets == null || (_wifiScanning && _wifiNets.Count == 0))
         {
-            items.Add(new("\uE895", L.T("Buscando redes…"), "", () => { }));
+            items.Add(new("\uE895", L.T("Buscando redes…"), "", () => { }) { Busy = true });
             return;
         }
         if (_wifiNets.Count == 0) items.Add(new("\uE783", _wifi.Error ?? L.T("No se encontraron redes"), "", () => { }));
@@ -73,7 +73,7 @@ public partial class MainWindow
                 connected ? L.T("Conectada") : net.Secured ? L.T("Protegida") : L.T("Abierta"),
                 () => _ = WifiActionAsync(net, connected)));
         }
-        items.Add(new("\uE72C", _wifiScanning ? L.T("Buscando…") : L.T("Buscar de nuevo"), "", () => _ = ScanWifiAsync()));
+        items.Add(new("\uE72C", _wifiScanning ? L.T("Buscando…") : L.T("Buscar de nuevo"), "", () => { if (!_wifiScanning) _ = ScanWifiAsync(); }) { Busy = _wifiScanning });
     }
 
     private async Task ScanWifiAsync()
@@ -117,15 +117,19 @@ public partial class MainWindow
         }
 
         items.Add(MenuEntry.Header(L.T("Otros dispositivos")));
-        if (_btFound == null) items.Add(new("\uE895", L.T("Buscando dispositivos…"), "", () => { }));
-        else if (_btFound.Count == 0) items.Add(new("\uE783", L.T("No se encontraron dispositivos"), "", () => { }));
+        if (_btFound == null || (_btScanning && _btFound.Count == 0))
+        {
+            items.Add(new("\uE895", L.T("Buscando dispositivos…"), "", () => { }) { Busy = true });
+            return;
+        }
+        if (_btFound.Count == 0) items.Add(new("\uE783", L.T("No se encontraron dispositivos"), "", () => { }));
         else
             foreach (var d in _btFound)
             {
                 var dev = d;
                 items.Add(new("\uE710", dev.Name, L.T("Emparejar"), () => _ = BtPairAsync(dev)));
             }
-        items.Add(new("\uE72C", _btScanning ? L.T("Buscando…") : L.T("Buscar de nuevo"), "", () => _ = ScanBtAsync()));
+        items.Add(new("\uE72C", _btScanning ? L.T("Buscando…") : L.T("Buscar de nuevo"), "", () => { if (!_btScanning) _ = ScanBtAsync(); }) { Busy = _btScanning });
     }
 
     private async Task ScanBtAsync()

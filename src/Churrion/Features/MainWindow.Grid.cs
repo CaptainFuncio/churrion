@@ -197,13 +197,15 @@ public partial class MainWindow
 
     private void OpenStoreGrid(GameSource? tab = null, string? filter = null, bool search = false)
     {
+        bool fromApps = _shelfOpen;
+        if (_shelfOpen) CloseAppsPage(showHome: false, animate: false);
         if (_menuOpen) CloseMenu();
         if (_popupOpen) ClosePopup();
         if (_topFocus != null) FocusTop(null);
         if (_kbOpen && InlineKeyboard) CloseKeyboard(accept: true);
 
-        int fromTab = !_gridOpen ? 0 : _gridSearchMode ? 2 : 1;
-        int toTab = search ? 2 : 1;
+        int fromTab = fromApps ? 2 : !_gridOpen ? 0 : _gridSearchMode ? 3 : 1;
+        int toTab = search ? 3 : 1;
         double enter = Customization.ReducedMotion ? 0 : toTab >= fromTab ? 80 : -80;
         _gridSearchMode = search;
         if (search) _gridTab = null;
@@ -227,8 +229,9 @@ public partial class MainWindow
         GridEmpty.VerticalAlignment = search ? VerticalAlignment.Top : VerticalAlignment.Center;
         GridEmpty.Margin = new Thickness(0, search ? 40 : 0, 0, 0);
         GridYHint.Text = search ? L.T("Escribir") : L.T("Buscar");
-        GridLbHint.Text = search ? L.T("Biblioteca") : L.T("Inicio");
-        GridRbKey.Visibility = GridRbHint.Visibility = search ? Visibility.Collapsed : Visibility.Visible;
+        GridLbHint.Text = search ? L.T("Apps") : L.T("Inicio");
+        GridRbHint.Text = L.T("Apps");
+        GridRbKey.Visibility = GridRbHint.Visibility = search || !AppsAvailable ? Visibility.Collapsed : Visibility.Visible;
         _gridQuery = "";
         _gridInfoId = null;
         GridHero.Background = null;
@@ -253,7 +256,6 @@ public partial class MainWindow
 
     private void ShowHomeBody(bool show)
     {
-        if (!show) CloseShelf(animate: false);
         HomeBody.IsHitTestVisible = show;
         HomeBody.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, show ? Motion.Normal : Motion.Fast));
         if (_homeShift == null) HomeBody.RenderTransform = _homeShift = new TranslateTransform();
@@ -277,17 +279,17 @@ public partial class MainWindow
         var key = ThemeService.Current?.Id + ThemeService.Light;
         if (_artInk != null && _artInkKey != key)
         {
-            foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer, NavBar })
+            foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer, NavBar, Shelf })
                 e.Resources.MergedDictionaries.Remove(_artInk);
             _artInk = null;
         }
         _artInkKey = key;
         _artInk ??= ThemeService.ArtInk();
-        foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer, NavBar })
+        foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer, NavBar, Shelf })
             e.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "InkBrush");
-        foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer })
+        foreach (var e in new FrameworkElement[] { HomeBody, LaunchLayer, ShotLayer, SplashLayer, SwitcherLayer, Shelf })
             if (!e.Resources.MergedDictionaries.Contains(_artInk)) e.Resources.MergedDictionaries.Add(_artInk);
-        bool navOnArt = !_gridOpen || !ThemeService.Light;
+        bool navOnArt = !_gridOpen || _shelfOpen || !ThemeService.Light;
         if (navOnArt && !NavBar.Resources.MergedDictionaries.Contains(_artInk)) NavBar.Resources.MergedDictionaries.Add(_artInk);
         else if (!navOnArt) NavBar.Resources.MergedDictionaries.Remove(_artInk);
     }
@@ -297,7 +299,12 @@ public partial class MainWindow
         ApplyArtInk();
         bool search = _gridOpen && _gridSearchMode;
         bool lib = _gridOpen && !search;
-        bool home = !_gridOpen;
+        bool apps = _shelfOpen && _shelfApps;
+        bool home = !_gridOpen && !apps;
+        NavApps.Visibility = AppsAvailable ? Visibility.Visible : Visibility.Collapsed;
+        NavAppsLine.Visibility = apps ? Visibility.Visible : Visibility.Hidden;
+        NavAppsText.FontWeight = apps ? FontWeights.SemiBold : FontWeights.Normal;
+        NavAppsText.Opacity = apps ? 1 : 0.72;
         NavHomeLine.Visibility = home ? Visibility.Visible : Visibility.Hidden;
         NavInstallLine.Visibility = lib ? Visibility.Visible : Visibility.Hidden;
         NavSearchLine.Visibility = search ? Visibility.Visible : Visibility.Hidden;
@@ -1027,10 +1034,10 @@ public partial class MainWindow
                 _gridZone = 3;
                 break;
             case PadButton.LB:
-                if (_gridSearchMode) { FocusTop(null); OpenStoreGrid(); }
+                if (_gridSearchMode) { FocusTop(null); LibraryToApps(fromRight: false); }
                 else { CloseStoreGrid(); FocusTop(0); }
                 return;
-            case PadButton.RB: if (!_gridSearchMode) { FocusTop(null); OpenSearch(); } return;
+            case PadButton.RB: if (!_gridSearchMode) { FocusTop(null); LibraryToApps(fromRight: true); } return;
             case PadButton.B: FocusTop(null); CloseStoreGrid(); return;
             case PadButton.Back: FocusTop(null); CloseStoreGrid(); OpenMenu(); return;
             case PadButton.Start: FocusTop(null); OpenQuickMenu(); return;
@@ -1067,7 +1074,7 @@ public partial class MainWindow
                     return;
                 case PadButton.Y: OpenGridSearch(); return;
                 case PadButton.LB: CloseStoreGrid(); return;
-                case PadButton.RB: OpenSearch(); return;
+                case PadButton.RB: LibraryToApps(fromRight: true); return;
                 case PadButton.B: CloseStoreGrid(); return;
                 case PadButton.Back: CloseStoreGrid(); OpenMenu(); return;
                 case PadButton.Start: OpenQuickMenu(); return;
@@ -1116,7 +1123,7 @@ public partial class MainWindow
                     return;
                 case PadButton.Y: OpenGridSearch(); return;
                 case PadButton.LB: CloseStoreGrid(); return;
-                case PadButton.RB: OpenSearch(); return;
+                case PadButton.RB: LibraryToApps(fromRight: true); return;
                 case PadButton.LT: StepGridFilter(-1); return;
                 case PadButton.RT: StepGridFilter(+1); return;
                 case PadButton.B: CloseStoreGrid(); return;
@@ -1140,7 +1147,7 @@ public partial class MainWindow
             case PadButton.X: if (_gridIndex < count) ShowGameOptions(_gridCells[_gridIndex].Game); return;
             case PadButton.Y: OpenGridSearch(); return;
             case PadButton.LB: CloseStoreGrid(); return;
-            case PadButton.RB: OpenSearch(); return;
+            case PadButton.RB: LibraryToApps(fromRight: true); return;
             case PadButton.LT: StepGridFilter(-1); return;
             case PadButton.RT: StepGridFilter(+1); return;
             case PadButton.B: CloseStoreGrid(); return;
@@ -1156,7 +1163,7 @@ public partial class MainWindow
         switch (b)
         {
             case PadButton.Y: OpenGridSearch(); return true;
-            case PadButton.LB: OpenStoreGrid(); return true;
+            case PadButton.LB: LibraryToApps(fromRight: false); return true;
             case PadButton.RB: return true;
             case PadButton.B: CloseStoreGrid(); return true;
             case PadButton.Back: CloseStoreGrid(); OpenMenu(); return true;
@@ -1241,5 +1248,16 @@ public partial class MainWindow
         _gridTop = GridSearchSlot;
         UpdateGridFocus(false);
         OpenGridSearch();
+    }
+
+    private void LibraryToApps(bool fromRight)
+    {
+        if (!AppsAvailable)
+        {
+            if (fromRight) OpenSearch();
+            else OpenStoreGrid();
+            return;
+        }
+        OpenAppsPage(fromRight);
     }
 }

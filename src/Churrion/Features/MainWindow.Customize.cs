@@ -123,6 +123,14 @@ public partial class MainWindow
         {
             Adjust = _ => ToggleInfiniteRow(), Preview = "row"
         });
+        items.Add(new("\uE719", L.T("Tiendas bajo los juegos"), YesNo(s.ShelfStores), () => ToggleShelf(x => x.ShelfStores = !x.ShelfStores, "Tiendas bajo los juegos"))
+        {
+            Adjust = _ => ToggleShelf(x => x.ShelfStores = !x.ShelfStores, "Tiendas bajo los juegos")
+        });
+        items.Add(new("\uE71D", L.T("Apps bajo los juegos"), YesNo(s.ShelfApps), () => ToggleShelf(x => x.ShelfApps = !x.ShelfApps, "Apps bajo los juegos"))
+        {
+            Adjust = _ => ToggleShelf(x => x.ShelfApps = !x.ShelfApps, "Apps bajo los juegos")
+        });
         items.Add(new("\uE7C9", L.T("Borde en el juego seleccionado"), YesNo(s.CardRing), () => ToggleCustom(x => x.CardRing = !x.CardRing, "Borde en el juego seleccionado"))
         {
             Adjust = _ => ToggleCustom(x => x.CardRing = !x.CardRing, "Borde en el juego seleccionado"), Preview = "row"
@@ -712,7 +720,7 @@ public partial class MainWindow
     {
         "Estilo" => new[] { "Accent", "BlurMenus", "Corners", "GlassOpacity", "LightMode", "TextSize" },
         "Juegos" => new[] { "Layout", "CardScale", "CardGap", "RowPosition", "CardEdge", "CardRing", "CardTitleAlign", "CardTitleWeight", "CardTitleSize",
-            "CarouselFocus", "CarouselScroll", "HomeLimit", "InfiniteRow", "ShowCardTitles", "CardTitles", "RowHeaderAlign", "RowLift", "ShowStoreBadge", "ShowStoreTag", "GridCardScale" },
+            "CarouselFocus", "CarouselScroll", "HomeLimit", "InfiniteRow", "ShowCardTitles", "CardTitles", "RowHeaderAlign", "RowLift", "ShowStoreBadge", "ShowStoreTag", "GridCardScale", "ShelfStores", "ShelfApps" },
         "Ficha del juego" => new[] { "HomeTitle", "DetailsStyle", "InfoStyle", "InfoAlign" },
         "Fondo" => new[] { "Background", "BackgroundDim", "HeroPosition", "HeroTransition" },
         "Barra superior" => new[] { "ClockFormat", "HiddenTopIcons", "ShowBatteryPercent" },
@@ -794,6 +802,8 @@ public partial class MainWindow
         _settings.ShowCardTitles = d.ShowCardTitles;
         _settings.CardTitles = d.CardTitles;
         _settings.RowHeaderAlign = d.RowHeaderAlign;
+        _settings.ShelfStores = d.ShelfStores;
+        _settings.ShelfApps = d.ShelfApps;
         _settings.RowLift = d.RowLift;
         _settings.CardTitleAlign = d.CardTitleAlign;
         _settings.CardTitleSize = d.CardTitleSize;
@@ -820,5 +830,19 @@ public partial class MainWindow
         _heroForce = true;
         _shownId = null;
         if (ActiveRow.Selected is { } g) ShowSelection(g);
+    }
+
+    private void ToggleShelf(Action<AppSettings> change, string label)
+    {
+        change(_settings);
+        if (_shelfOpen)
+        {
+            if (_shelfApps ? AppsAvailable : StoresAvailable) BuildShelf(keepSelection: true);
+            else CloseAppsPage();
+        }
+        UpdateNavTabs();
+        UpdateRowHint();
+        SaveCustom(label);
+        RefreshMenuIfOpen();
     }
 }

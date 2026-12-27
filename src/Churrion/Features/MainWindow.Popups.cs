@@ -73,9 +73,15 @@ public partial class MainWindow
     private void ActivateTop(int i)
     {
         var target = _topIcons[i];
-        if (target == NavHome)
+        if (target == NavApps)
         {
-            if (_gridOpen) { CloseStoreGrid(); FocusTop(i); }
+            if (_shelfOpen && _shelfApps) { FocusTop(null); ScrollShelf(animate: true); }
+            else { OpenAppsPage(fromRight: !_gridOpen || !_gridSearchMode); FocusTop(i); ScrollShelf(animate: false); }
+        }
+        else if (target == NavHome)
+        {
+            if (_shelfOpen) { CloseAppsPage(); FocusTop(i); }
+            else if (_gridOpen) { CloseStoreGrid(); FocusTop(i); }
             else { FocusTop(null); GoHome(); }
         }
         else if (target == NavInstall)
@@ -184,8 +190,6 @@ public partial class MainWindow
             bool muted = _audio.GetMute();
             tiles.Add(("\uE74F", L.T("Silencio"), muted ? L.T("Activado") : L.T("Desactivado"), muted, () => ToggleMute()));
         }
-        if (DiscordUpdater() != null)
-            tiles.Add(("\uE8BD", "Discord", L.T("Abrir"), false, OpenDiscord));
         if (TileRow(tiles) is { } row) items.Add(row);
         if (_radios.HasWifi && _radios.WifiOn)
             items.Add(new("\uE701", L.T("Redes Wi‑Fi"), _wifiConnected ?? RadioService.WifiName() ?? L.T("Sin conexión"), () => PushPopup(PopupKind.Wifi)) { IsLink = true });
@@ -196,42 +200,6 @@ public partial class MainWindow
         items.Add(OverlayQuickItem());
         if (Perf.Backend.SupportsChargeLimit)
             items.Add(new("\uE83F", L.T("Limitar carga al 80 %"), YesNo(_settings.ChargeLimit80), ToggleCharge));
-    }
-
-    private static string? DiscordUpdater()
-    {
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        foreach (var name in new[] { "Discord", "DiscordPTB", "DiscordCanary" })
-        {
-            var path = System.IO.Path.Combine(local, name, "Update.exe");
-            if (System.IO.File.Exists(path)) return path;
-        }
-        return null;
-    }
-
-    private void OpenDiscord()
-    {
-        ClosePopup();
-        try
-        {
-            var window = System.Diagnostics.Process.GetProcesses()
-                .Where(p => p.ProcessName.StartsWith("Discord", StringComparison.OrdinalIgnoreCase))
-                .Select(p => { try { return p.MainWindowHandle; } catch { return IntPtr.Zero; } })
-                .FirstOrDefault(h => h != IntPtr.Zero);
-            if (window != IntPtr.Zero)
-            {
-                WindowList.Activate(window);
-                return;
-            }
-            if (DiscordUpdater() is not { } updater) return;
-            var app = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(updater)) + ".exe";
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(updater, $"--processStart {app}") { UseShellExecute = false });
-            ShowToast(L.T("Abriendo Discord…"));
-        }
-        catch
-        {
-            ShowError(L.T("No se pudo abrir Discord"));
-        }
     }
 
     private bool AirplaneOn =>
