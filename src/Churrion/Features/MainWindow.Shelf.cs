@@ -52,15 +52,48 @@ public partial class MainWindow
         try
         {
             var detected = await Task.Run(AppService.Detect);
-            var apps = detected.Where(a => !_settings.HiddenApps.Contains(a.Id))
-                .Concat(_settings.CustomApps.Select(AppService.FromCustom)).ToList();
-            foreach (var a in apps) await AppService.LoadIconAsync(a);
+            var known = _detectedApps.Where(a => a.Icon != null).GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First().Icon);
+            foreach (var a in detected)
+                if (known.TryGetValue(a.Id, out var icon)) a.Icon = icon;
+            foreach (var a in detected) await AppService.LoadIconAsync(a);
             _detectedApps = detected;
-            _apps = apps;
-            if (_shelfOpen) BuildShelf(keepSelection: true);
+            ComposeApps();
         }
         catch (Exception ex) { Diagnostics.Write($"Apps: {ex.Message}"); }
         finally { _appsDetecting = false; }
+    }
+
+    private string _appsKey = "";
+
+    private void ComposeApps(bool force = false)
+    {
+        var known = _apps.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First());
+        var list = _detectedApps.Where(a => !_settings.HiddenApps.Contains(a.Id)).ToList();
+        foreach (var c in _settings.CustomApps)
+        {
+            var id = "custom:" + c.Target;
+            list.Add(known.TryGetValue(id, out var entry) ? entry : AppService.FromCustom(c));
+        }
+        _apps = list;
+        var key = string.Join("|", list.Select(a => a.Id + (a.Icon == null ? "" : "*")));
+        if (force || key != _appsKey)
+        {
+            _appsKey = key;
+            if (_shelfOpen) BuildShelf(keepSelection: true);
+            RefreshMenuIfOpen();
+        }
+        var missing = list.Where(a => a.Icon == null && a.Id.StartsWith("custom:", StringComparison.Ordinal)).ToList();
+        if (missing.Count > 0) _ = LoadAppIconsAsync(missing);
+    }
+
+    private async Task LoadAppIconsAsync(List<AppEntry> apps)
+    {
+        try
+        {
+            foreach (var a in apps) await AppService.LoadIconAsync(a);
+        }
+        catch (Exception ex) { Diagnostics.Write($"Apps: {ex.Message}"); }
+        if (apps.Any(a => a.Icon != null)) ComposeApps();
     }
 
     private bool _shelfApps;
@@ -232,7 +265,7 @@ public partial class MainWindow
             appRow.Items.Add(new ShelfItem
             {
                 Name = L.T("Añadir app"), Detail = L.T("Del menú Inicio"), Key = "add",
-                Activate = () => { OpenMenu(MenuPage.Apps); BuildMenu(MenuPage.PickApp); }
+                Activate = () => { _pickQuery = ""; OpenMenu(MenuPage.Apps); BuildMenu(MenuPage.PickApp); }
             });
             _shelfRows.Add(appRow);
         }
@@ -444,9 +477,7 @@ public partial class MainWindow
         else if (!_settings.HiddenApps.Contains(app.Id))
             _settings.HiddenApps.Add(app.Id);
         SettingsService.Save(_settings);
-        _apps.RemoveAll(a => a.Id == app.Id);
-        if (_shelfOpen) BuildShelf(keepSelection: true);
-        RefreshMenuIfOpen();
+        ComposeApps(force: true);
         ShowToast(L.F("{0} quitada de Apps", app.Name));
     }
 
@@ -460,6 +491,7 @@ public partial class MainWindow
         entry.Icon = picked.Icon;
         await AppService.LoadIconAsync(entry);
         _apps.Add(entry);
+        ComposeApps(force: true);
         ShowToast(L.F("{0} añadida a Apps", picked.Name));
         BuildMenu(MenuPage.Apps, label: picked.Name);
     }
@@ -468,8 +500,9 @@ public partial class MainWindow
     {
         _settings.HiddenApps.Remove(app.Id);
         SettingsService.Save(_settings);
-        _ = DetectAppsAsync();
-        ShowToast(L.F("{0} vuelve a Apps", app.Name));
+        ComposeApps(force: true);
+        ShowToast(L.F("{0} añadida a Apps", app.Name));
+        BuildMenu(MenuPage.Apps, label: app.Name);
     }
 
     private List<InstalledApp>? _installedApps;
@@ -499,7 +532,7 @@ public partial class MainWindow
 
     private void BuildAppsPage(List<MenuEntry> items)
     {
-        items.Add(new("\uE710", L.T("Añadir app"), L.T("Del menú Inicio"), () => BuildMenu(MenuPage.PickApp)) { IsLink = true });
+        items.Add(new("\uE710", L.T("Añadir app"), L.T("Del menú Inicio"), () => { _pickQuery = ""; BuildMenu(MenuPage.PickApp); }) { IsLink = true });
         if (_apps.Count > 0)
         {
             items.Add(MenuEntry.Header(L.T("En Inicio")));
@@ -509,29 +542,51 @@ public partial class MainWindow
                 items.Add(new(app.Icon == null ? "\uE71D" : "", app.Name, L.T("Quitar"), () => AskRemoveApp(app)) { Image = app.Icon });
             }
         }
-        var hidden = _detectedApps.Where(a => _settings.HiddenApps.Contains(a.Id)).ToList();
-        if (hidden.Count > 0)
-        {
-            items.Add(MenuEntry.Header(L.T("Quitadas")));
-            foreach (var a in hidden)
-            {
-                var app = a;
-                items.Add(new(app.Icon == null ? "\uE71D" : "", app.Name, L.T("Volver a añadir"), () => RestoreApp(app)) { Image = app.Icon });
-            }
-        }
     }
+
+    private string _pickQuery = "";
 
     private void BuildPickAppPage(List<MenuEntry> items)
     {
+        items.Add(new("\uE721", L.T("Buscar"), _pickQuery.Length > 0 ? $"«{_pickQuery}»" : L.T("Escribe el nombre de la app"), () =>
+            OpenKeyboard(KbMode.Text, L.T("Buscar app"), _pickQuery, false, v =>
+            {
+                _pickQuery = v?.Trim() ?? "";
+                BuildMenu(MenuPage.PickApp);
+            })));
+        if (_pickQuery.Length > 0)
+            items.Add(new("\uE711", L.T("Quitar búsqueda"), "", () =>
+            {
+                _pickQuery = "";
+                BuildMenu(MenuPage.PickApp, label: L.T("Buscar"));
+            }));
+        items.Add(new("\uE72C", L.T("Recargar lista"), _installedLoading ? L.T("Buscando…") : "", () =>
+        {
+            if (_installedLoading) return;
+            _installedApps = null;
+            _ = LoadInstalledAppsAsync();
+        }) { Busy = _installedLoading });
+
         if (_installedApps == null || _installedLoading)
         {
             items.Add(new("\uE72C", L.T("Buscando apps instaladas…"), "", () => { }) { Busy = true });
             if (_installedApps == null && !_installedLoading) _ = LoadInstalledAppsAsync();
             return;
         }
+        bool Match(string name) => _pickQuery.Length == 0 || name.Contains(_pickQuery, StringComparison.CurrentCultureIgnoreCase);
+        var hidden = _detectedApps.Where(a => _settings.HiddenApps.Contains(a.Id)).ToList();
         var taken = new HashSet<string>(_settings.CustomApps.Select(c => c.Target), StringComparer.OrdinalIgnoreCase);
         var list = _installedApps.Where(a => !taken.Contains(a.Target)).ToList();
-        if (list.Count == 0) { items.Add(new("\uE946", L.T("No hay más apps para añadir"), "", () => { })); return; }
+        if (list.Count == 0 && hidden.Count == 0) { items.Add(new("\uE946", L.T("No hay más apps para añadir"), "", () => { })); return; }
+        hidden = hidden.Where(a => Match(a.Name)).ToList();
+        list = list.Where(a => Match(a.Name)).ToList();
+        if (list.Count == 0 && hidden.Count == 0) { items.Add(new("\uE946", L.F("Ninguna app coincide con «{0}»", _pickQuery), "", () => { })); return; }
+        items.Add(MenuEntry.Header(L.F("{0} apps", list.Count + hidden.Count)));
+        foreach (var a in hidden)
+        {
+            var app = a;
+            items.Add(new(app.Icon == null ? "\uE71D" : "", app.Name, "", () => RestoreApp(app)) { Image = app.Icon });
+        }
         foreach (var a in list)
         {
             var app = a;

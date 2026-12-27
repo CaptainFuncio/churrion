@@ -53,19 +53,7 @@ public partial class MainWindow
 
         if (_menuOpen)
         {
-            switch (b)
-            {
-                case PadButton.Up: MoveList(MenuList, -1); break;
-                case PadButton.Down: MoveList(MenuList, +1); break;
-                case PadButton.LB: MoveList(MenuList, -5); break;
-                case PadButton.RB: MoveList(MenuList, +5); break;
-                case PadButton.Left: (MenuList.SelectedItem as MenuEntry)?.Adjust?.Invoke(-1); break;
-                case PadButton.Right: (MenuList.SelectedItem as MenuEntry)?.Adjust?.Invoke(+1); break;
-                case PadButton.A: ActivateMenu(); break;
-                case PadButton.B: MenuBack(); break;
-                case PadButton.Back: CloseMenu(); break;
-                case PadButton.Start: CloseMenu(); OpenQuickMenu(); break;
-            }
+            HandleMenuInput(b);
             return;
         }
 
@@ -228,6 +216,7 @@ public partial class MainWindow
         if (e.OriginalSource is DependencyObject d &&
             ItemsControl.ContainerFromElement(MenuList, d) is ListBoxItem { DataContext: MenuEntry entry })
         {
+            FocusMenuContent();
             MenuList.SelectedItem = entry;
             ActivateMenu();
         }

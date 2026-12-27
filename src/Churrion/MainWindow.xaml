@@ -1065,7 +1065,7 @@
 
             <Viewbox Stretch="Uniform">
                 <Grid Width="1920" Height="1080">
-                    <c:GlassPanel x:Name="MenuPanel" Layer="Menu" Width="660" Margin="16,16,16,104" Backdrop="False"
+                    <c:GlassPanel x:Name="MenuPanel" Layer="Menu" Width="1300" Margin="16,16,16,104" Backdrop="False"
                                   Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelEdgeBrush}"
                                   BorderThickness="1" HorizontalAlignment="Left" CornerRadius="24" Padding="0,40,0,0">
                         <c:GlassPanel.RenderTransform>
@@ -1079,8 +1079,12 @@
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="400"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
-                            <Grid Margin="40,0,40,0">
+                            <Grid Grid.ColumnSpan="2" Margin="40,0,40,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Image Source="/Assets/Symbol.png" Width="30" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
                                     <TextBlock x:Name="MenuFooter" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center"/>
@@ -1088,11 +1092,31 @@
                                 <TextBlock x:Name="MenuClock" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
 
-                            <StackPanel x:Name="MenuHead" Grid.Row="2" Margin="40,32,40,6">
+                            <ListBox x:Name="MenuCats" Grid.Row="2" Grid.RowSpan="2" Background="Transparent" BorderThickness="0" Margin="0,28,0,0" Padding="0,6"
+                                     SelectionMode="Single" ItemContainerStyle="{StaticResource RailItem}"
+                                     ItemTemplate="{StaticResource ConsoleRowTemplate}"
+                                     Focusable="False" Foreground="{DynamicResource InkBrush}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     PreviewMouseLeftButtonUp="MenuCats_PreviewMouseLeftButtonUp">
+                                <ListBox.Resources>
+                                    <Visibility x:Key="HeaderMarkVisibility">Collapsed</Visibility>
+                                    <Visibility x:Key="HeaderLineVisibility">Visible</Visibility>
+                                    <Thickness x:Key="HeaderTextMargin">2,0,0,0</Thickness>
+                                    <SolidColorBrush x:Key="RowIconBrush" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="RowIconFocusBrush" Color="Transparent"/>
+                                    <SolidColorBrush x:Key="RowChipFocusBrush" Color="#33000000"/>
+                                </ListBox.Resources>
+                            </ListBox>
+                            <Rectangle Grid.Row="2" Grid.RowSpan="2" Width="1" HorizontalAlignment="Right" Margin="0,28,0,0"
+                                       Fill="{DynamicResource PanelEdgeBrush}"/>
+
+                            <StackPanel x:Name="MenuHead" Grid.Row="2" Grid.Column="1" Margin="40,32,40,6">
                                 <TextBlock x:Name="MenuSub" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
                                            Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock x:Name="MenuTitle" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                <Border x:Name="MenuPreview" Visibility="Collapsed" Height="352" Margin="-4,16,6,0"
+                                <Border x:Name="MenuPreview" Visibility="Collapsed" Width="400" Height="225" Margin="-4,14,0,0"
+                                        HorizontalAlignment="Left"
                                         CornerRadius="{DynamicResource TileRadius}" BorderThickness="1"
                                         BorderBrush="{DynamicResource PanelEdgeBrush}" Background="#40000000">
                                     <Grid>
@@ -1121,7 +1145,7 @@
                                 </Border>
                             </StackPanel>
 
-                            <ListBox x:Name="MenuList" Grid.Row="3" Background="Transparent" BorderThickness="0" Margin="0,0,0,0" Padding="0,6"
+                            <ListBox x:Name="MenuList" Grid.Row="3" Grid.Column="1" Background="Transparent" BorderThickness="0" Margin="0,0,0,0" Padding="0,6"
                                      SelectionMode="Single" ItemContainerStyle="{StaticResource RailItem}"
                                      ItemTemplate="{StaticResource ConsoleRowTemplate}"
                                      Focusable="False" Foreground="{DynamicResource InkBrush}"
@@ -1142,7 +1166,7 @@
                                 </ListBox.RenderTransform>
                             </ListBox>
 
-                            <Border Grid.Row="4" Margin="0,8,0,0" Padding="40,16,40,24" BorderThickness="0,1,0,0"
+                            <Border Grid.Row="4" Grid.ColumnSpan="2" Margin="0,8,0,0" Padding="40,16,40,24" BorderThickness="0,1,0,0"
                                     BorderBrush="{DynamicResource PanelEdgeBrush}">
                                 <DockPanel>
                                 <TextBlock x:Name="MenuBattery" DockPanel.Dock="Left" FontSize="{StaticResource FontCaption}" Opacity="0.7" VerticalAlignment="Center"/>

@@ -64,7 +64,7 @@ public partial class MainWindow
         _barWidth = Math.Max(1, b.X - a.X);
         _barSet = set;
         if (_popupOpen) PopupList.SelectedItem = entry;
-        else if (_menuOpen) MenuList.SelectedItem = entry;
+        else if (_menuOpen) { FocusMenuContent(); MenuList.SelectedItem = entry; }
         return true;
     }
 
@@ -78,7 +78,7 @@ public partial class MainWindow
         _barWidth = Math.Max(1, b.X - a.X);
         _barSet = set;
         if (_popupOpen) PopupList.SelectedItem = entry;
-        else if (_menuOpen) MenuList.SelectedItem = entry;
+        else if (_menuOpen) { FocusMenuContent(); MenuList.SelectedItem = entry; }
         CaptureMouse();
         UpdateBar(e.GetPosition(this));
         e.Handled = true;

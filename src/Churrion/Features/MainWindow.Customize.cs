@@ -515,7 +515,7 @@ public partial class MainWindow
         if (hero) RedrawHero();
         UpdateStatusBar();
         ScheduleGlass();
-        if (_menuOpen && _page == MenuPage.Customize) BuildMenu(MenuPage.Customize, label: L.T(label));
+        if (_menuOpen && _page is MenuPage.CatHome or MenuPage.CatLook or MenuPage.CatSystem) BuildMenu(MenuPage.Customize, label: L.T(label));
     }
 
     private static readonly (string Id, string Name)[] HomeTitleModes =

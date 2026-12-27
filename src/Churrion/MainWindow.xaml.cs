@@ -21,7 +21,7 @@ public partial class MainWindow : Window
 {
     public const string AppName = "Churrion";
 
-    private enum MenuPage { Home, View, Platforms, Platform, AddGame, Customize, TopIcons, Settings, Themes, SettingsSearch, CustomProfile, Apps, PickApp, Updates }
+    private enum MenuPage { Home, View, Platforms, Platform, AddGame, Customize, TopIcons, Settings, Themes, SettingsSearch, CustomProfile, Apps, PickApp, Updates, CatLibrary, CatHome, CatLook, CatSystem, CatHelp, CatSearch }
     private enum KbMode { Search, Text, GridSearch }
     private enum PopupKind { Wifi, Bluetooth, Volume, Display, Perf, Power, Game, Lossless, LosslessFine, Downloads, DownloadItem, Setup, Quick, Profile, Overlay }
 
@@ -37,7 +37,7 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
 
-    private const double MenuHiddenX = -960;
+    private const double MenuHiddenX = -1340;
     private const double RowOffset = 150;
 
     private static Brush LightText => ThemeService.Ink(0xF2);

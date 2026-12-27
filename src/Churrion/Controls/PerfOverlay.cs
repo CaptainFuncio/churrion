@@ -17,6 +17,10 @@ public sealed class PerfOverlay : Window
 
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int index);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr h, int index, int value);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    private static readonly IntPtr HwndTopmost = new(-1);
+    private const uint SwpNoSize = 0x0001, SwpNoMove = 0x0002, SwpNoActivate = 0x0010, SwpNoOwnerZOrder = 0x0200;
 
     private static readonly Color Good = Color.FromRgb(0xB6, 0xF5, 0x9A), Warn = Color.FromRgb(0xFF, 0xD2, 0x7A), Bad = Color.FromRgb(0xFF, 0x7B, 0x7B);
     private readonly Border _box = new() { CornerRadius = new CornerRadius(12) };
@@ -45,6 +49,12 @@ public sealed class PerfOverlay : Window
         base.OnSourceInitialized(e);
         var h = new WindowInteropHelper(this).Handle;
         SetWindowLong(h, GwlExStyle, GetWindowLong(h, GwlExStyle) | WsExTransparent | WsExToolWindow | WsExNoActivate | WsExLayered);
+    }
+
+    public void KeepOnTop()
+    {
+        var h = new WindowInteropHelper(this).Handle;
+        if (h != IntPtr.Zero) SetWindowPos(h, HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate | SwpNoOwnerZOrder);
     }
 
     public void Render(PerfSample s, PerfOverlayLook look, IReadOnlyList<double> frames)

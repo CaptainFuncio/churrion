@@ -88,8 +88,10 @@ public partial class MainWindow
                 ("◀▶", PopupSideHint.Text),
                 ("B", PopupBackHint.Text)
             };
+        else if (_menuOpen && _menuCatsFocus)
+            hints = new (string, string?)[] { ("▲▼", L.T("Categoría")), ("A", L.T("Abrir")), ("B", L.T("Cerrar")) };
         else if (_menuOpen)
-            hints = new (string, string?)[] { ("A", L.T("Elegir")), ("◀▶", L.T("Cambiar")), ("B", MenuBackHint.Text) };
+            hints = new (string, string?)[] { ("A", L.T("Elegir")), ("◀▶", L.T("Cambiar")), ("B", L.T("Atrás")) };
         DimScreenHints(hints != null);
         if (hints == null)
         {

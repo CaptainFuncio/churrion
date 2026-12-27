@@ -112,6 +112,7 @@ public partial class MainWindow
             double scale = _settings.PerfSize switch { "s" => 0.85, "l" => 1.3, _ => 1.0 };
             _perfWin.Render(sample, new PerfOverlayLook(level, _settings.PerfPosition, scale, _settings.PerfOpacity, _settings.PerfStyle,
                 _settings.PerfAlerts, metrics, accent, Customization.ClockPattern(_settings.ClockFormat)), _frameHist);
+            _perfWin.KeepOnTop();
         }
         catch (Exception e) { Diagnostics.Write("Indicador de rendimiento: " + e.Message); }
         finally { _perfBusy = false; }

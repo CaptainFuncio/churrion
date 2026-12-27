@@ -75,10 +75,11 @@ public partial class MainWindow
             MenuPanel.CornerRadius = new CornerRadius(pr.TopRight);
         if (!_menuOpen)
         {
-            _openSections.Clear();
             _menuKey = null;
+            _menuCatsFocus = page == MenuPage.Home;
         }
-        BuildMenu(page, page == MenuPage.Home && !_menuOpen ? _menuHomeIndex : 0);
+        else if (page != MenuPage.Home) _menuCatsFocus = false;
+        BuildMenu(page);
         if (_menuOpen) return;
         _menuOpen = true;
         UpdateOverlayHints();
@@ -90,7 +91,6 @@ public partial class MainWindow
     private void CloseMenu()
     {
         if (!_menuOpen) return;
-        if (_page == MenuPage.Home) _menuHomeIndex = Math.Max(0, MenuList.SelectedIndex);
         _menuOpen = false;
         UpdateOverlayHints();
         ShowMenuPreview(false);
@@ -178,38 +178,25 @@ public partial class MainWindow
 
     private void BuildMenu(MenuPage page, int select = 0, string? label = null)
     {
+        page = page switch
+        {
+            MenuPage.Settings or MenuPage.Customize or MenuPage.View or MenuPage.SettingsSearch when _menuCat == MenuPage.CatSearch => MenuPage.CatSearch,
+            MenuPage.SettingsSearch => MenuPage.CatSearch,
+            MenuPage.Home => _menuCat,
+            MenuPage.View => MenuPage.CatHome,
+            MenuPage.Customize => _menuCat is MenuPage.CatHome or MenuPage.CatSystem ? _menuCat : MenuPage.CatLook,
+            MenuPage.Settings => _menuCat is MenuPage.CatLibrary or MenuPage.CatHelp ? _menuCat : MenuPage.CatSystem,
+            _ => page
+        };
+        if (IsCat(page)) _menuCat = page;
+        else _menuCatsFocus = false;
         _page = page;
         var items = new List<MenuEntry>();
         string sub = L.T("Menú"), title = L.T("Menú");
         switch (page)
         {
-            case MenuPage.Home:
-                int pending = _all.Count(g => !g.IsInstalled && g.DownloadProgress == null && InstallSources.Contains(g.Source) && InMyLibrary(g));
-                int downloading = _all.Count(g => !g.IsInstalled && g.DownloadProgress != null);
-                items.Add(MenuEntry.Header(L.T("Juegos")));
-                items.Add(new("\uE721", L.T("Buscar juegos"), "", () => { CloseMenu(); OpenSearch(); }));
-                items.Add(new("\uE8F1", L.T("Biblioteca"), downloading > 0 ? L.F("{0} descargando", downloading) : L.F("{0} por instalar", pending),
-                    () => { CloseMenu(); OpenStoreGrid(); }));
-                items.Add(new("\uE8CB", L.T("Orden de Inicio"), LibraryView.Name(_settings.Sort), () => BuildMenu(MenuPage.View)) { IsLink = true });
-                items.Add(new("\uE710", L.T("Añadir juego"), L.T("Desde un ejecutable"), () =>
-                {
-                    _browsePath = null;
-                    BuildMenu(MenuPage.AddGame);
-                }) { IsLink = true });
-                int storesMissing = _stores.Count(st => st.State is StoreState.NotInstalled or StoreState.Installing);
-                items.Add(new("\uE719", L.T("Tiendas"), storesMissing > 0
-                        ? L.F("{0} instaladas · {1} para instalar", _stores.Count(st => st.State == StoreState.Installed), storesMissing)
-                        : L.F("{0} instaladas", _stores.Count(st => st.State == StoreState.Installed)),
-                    () => BuildMenu(MenuPage.Platforms)) { IsLink = true });
-                items.Add(new("\uE71D", L.T("Apps"), L.F("{0} en Inicio", _apps.Count), () => BuildMenu(MenuPage.Apps)) { IsLink = true });
-                items.Add(MenuEntry.Header(L.T("Sistema")));
-                items.Add(new("\uE771", L.T("Personalizar"), ThemeService.Current.Name, () => BuildMenu(MenuPage.Customize)) { IsLink = true });
-                items.Add(new("\uE713", L.T("Ajustes"), L.Name(L.Current), () => BuildMenu(MenuPage.Settings)) { IsLink = true });
-                items.Add(new("\uE7E8", L.T("Energía"), "", () => { CloseMenu(); OpenPopup(PopupKind.Power, centered: true); }));
-                break;
-
             case MenuPage.Themes:
-                sub = L.T("Personalizar");
+                sub = L.T("Apariencia");
                 title = L.T("Tema");
                 foreach (var th in ThemeService.All)
                 {
@@ -218,24 +205,32 @@ public partial class MainWindow
                 }
                 break;
 
-            case MenuPage.View:
-                title = L.T("Orden de Inicio");
-                items.Add(new("\uE8CB", L.T("Orden"), $"◀  {LibraryView.Name(_settings.Sort)}  ▶", () => CycleSort(+1)) { Adjust = CycleSort });
-                items.Add(new(_settings.FavoritesOnly ? "\uE735" : "\uE734", L.T("Solo favoritos"), YesNo(_settings.FavoritesOnly), () =>
-                {
-                    _settings.FavoritesOnly = !_settings.FavoritesOnly;
-                    SettingsService.Save(_settings);
-                    ApplyView(null);
-                    BuildMenu(MenuPage.View, 1);
-                }));
-                items.Add(new("\uE7B3", L.T("Mostrar ocultos"), YesNo(_settings.ShowHidden), () =>
-                {
-                    _settings.ShowHidden = !_settings.ShowHidden;
-                    SettingsService.Save(_settings);
-                    ApplyView(null);
-                    BuildMenu(MenuPage.View, 2);
-                }));
-                items.Add(RefreshLibraryItem());
+            case MenuPage.CatLibrary:
+                title = L.T("Biblioteca");
+                BuildLibraryCat(items);
+                break;
+
+            case MenuPage.CatHome:
+                title = L.T("Inicio");
+                BuildViewItems(items);
+                items.AddRange(SectionsOf(BuildCustomizeItems, "Juegos", "Ficha del juego"));
+                break;
+
+            case MenuPage.CatLook:
+                title = L.T("Apariencia");
+                items.AddRange(SectionsOf(BuildCustomizeItems, "Perfiles", "Estilo", "Fondo", "Barra superior"));
+                break;
+
+            case MenuPage.CatSystem:
+                title = L.T("Sistema");
+                items.AddRange(SectionsOf(BuildSettingsItems, "General", "Arranque"));
+                items.AddRange(SectionsOf(BuildCustomizeItems, "Comportamiento"));
+                items.AddRange(SectionsOf(BuildSettingsItems, "Copia de seguridad"));
+                break;
+
+            case MenuPage.CatHelp:
+                title = L.T("Ayuda");
+                items.AddRange(SectionsOf(BuildSettingsItems, "Ayuda"));
                 break;
 
             case MenuPage.Platforms:
@@ -307,24 +302,14 @@ public partial class MainWindow
                 BuildBrowser(items, ref sub, ref title);
                 break;
 
-            case MenuPage.Customize:
-                title = L.T("Personalizar");
-                BuildCustomizeItems(items);
-                break;
-
             case MenuPage.TopIcons:
-                sub = L.T("Personalizar");
+                sub = L.T("Apariencia");
                 title = L.T("Barra superior");
                 BuildTopIconItems(items);
                 break;
 
-            case MenuPage.Settings:
-                title = L.T("Ajustes");
-                BuildSettingsItems(items);
-                break;
-
             case MenuPage.CustomProfile when CurrentProfile is { } cprof:
-                sub = L.T("Personalizar");
+                sub = L.T("Apariencia");
                 title = cprof.Name;
                 BuildCustomProfileItems(items, cprof);
                 break;
@@ -341,46 +326,37 @@ public partial class MainWindow
                 break;
 
             case MenuPage.Updates:
-                sub = L.T("Ajustes");
                 title = L.T("Actualizaciones");
                 BuildUpdatesPage(items);
                 break;
 
-            case MenuPage.SettingsSearch:
-                sub = L.T("Ajustes");
-                title = L.F("«{0}»", _settingsQuery);
-                BuildSettingsSearch(items);
+            case MenuPage.CatSearch:
+                title = L.T("Buscar en ajustes");
+                items.Add(new("\uE721", L.T("Buscar"), _settingsQuery.Length > 0 ? $"«{_settingsQuery}»" : L.T("Escribe lo que quieres cambiar"), AskSettingsSearch));
+                if (_settingsQuery.Length > 0) BuildSettingsSearch(items);
                 break;
         }
-        if (page is MenuPage.Customize or MenuPage.Settings)
-            items.Insert(0, new("\uE721", L.T("Buscar en ajustes"), "", AskSettingsSearch) { IsLink = true });
-
-        string? section = page is MenuPage.Customize or MenuPage.Settings ? _openSections.GetValueOrDefault(page) : null;
-        if (page is MenuPage.Customize or MenuPage.Settings) items = CollapseSections(page, items);
-        ShowMenuPreview(page is MenuPage.Customize or MenuPage.Themes or MenuPage.TopIcons or MenuPage.CustomProfile);
-        if (section != null)
-        {
-            sub = title;
-            title = section;
-        }
+        ShowMenuPreview(page is MenuPage.CatLook or MenuPage.CatHome or MenuPage.Themes or MenuPage.TopIcons or MenuPage.CustomProfile);
+        bool cat = IsCat(page);
         MenuSub.Text = sub;
-        MenuSub.Visibility = page == MenuPage.Home ? Visibility.Collapsed : Visibility.Visible;
+        MenuSub.Visibility = cat ? Visibility.Collapsed : Visibility.Visible;
         MenuTitle.Text = title;
-        MenuTitle.Visibility = page == MenuPage.Home ? Visibility.Collapsed : Visibility.Visible;
         var (batPct, batCharging, hasBattery) = SystemStatus.Battery();
         MenuBattery.Text = hasBattery && batPct is int bp ? (batCharging ? L.F("{0} %  ·  cargando", bp) : $"{bp} %") : "";
-        MenuBackHint.Text = page == MenuPage.Home ? L.T("Cerrar") : L.T("Atrás");
-        UpdateOverlayHints();
+        MenuBackHint.Text = _menuCatsFocus ? L.T("Cerrar") : L.T("Atrás");
         MenuFooter.Text = Environment.UserName;
         MenuClock.Text = DateTime.Now.ToString("t");
-        int depth = MenuDepth(page, section);
-        var key = $"{page}:{section}:{_platform?.Name}:{_browsePath}";
+        int depth = MenuDepth(page);
+        var key = $"{page}:{_platform?.Name}:{_browsePath}";
         if (_menuOpen && _menuKey != null && key != _menuKey) AnimateMenuContent(depth >= _menuDepth ? 1 : -1);
         _menuKey = key;
         _menuDepth = depth;
-        SetListItems(MenuList, $"{page}:{_platform?.Name}:{_browsePath}:{_openSections.GetValueOrDefault(page)}", items);
+        SetListItems(MenuList, key, items);
         var at = label == null ? select : Math.Max(0, items.FindIndex(e => e.Label == label));
-        SelectListIndex(MenuList, at);
+        if (_menuCatsFocus) MenuList.SelectedIndex = -1;
+        else SelectListIndex(MenuList, at);
+        BuildMenuCats();
+        UpdateOverlayHints();
         QueueMenuPreviewMark();
     }
 
@@ -408,7 +384,6 @@ public partial class MainWindow
         {
             Adjust = CycleSoundKit
         });
-        items.Add(new("\uE7BE", L.T("Ver el tour de nuevo"), "", () => { CloseMenu(); StartTour(); }));
 
         items.Add(Section(L.T("Arranque"), StartupService.ConsoleMode ? L.T("Modo consola ✓")
             : StartupService.AutoStart ? L.T("Se inicia con Windows ✓") : L.T("Inicio manual")));
@@ -434,28 +409,9 @@ public partial class MainWindow
                 }, allowSkip: false);
         }));
 
-        var counts = InstallSources.Select(src => (src, n: _all.Count(g => g.Source == src))).Where(x => x.n > 0).ToList();
-        items.Add(Section(L.T("Tiendas"), counts.Count == 0 ? L.T("Ninguna detectada")
-            : string.Join("  ·  ", counts.Take(3).Select(x => $"{SourceName(x.src)} {x.n}"))));
-        foreach (var st in _stores.Where(st => st.Source is { } src && InstallSources.Contains(src)))
-        {
-            var src = st.Source!.Value;
-            int total = _all.Count(g => g.Source == src);
-            int installed = _all.Count(g => g.Source == src && g.IsInstalled);
-            var detail = st.State != StoreState.Installed && total == 0
-                ? L.T("No instalada")
-                : L.F("{0} juegos  ·  {1} instalados", total, installed);
-            var store = st;
-            items.Add(new(store.Icon == null ? "\uE719" : "", store.Name, detail, () =>
-            {
-                _platform = store;
-                _platformFrom = MenuPage.Settings;
-                BuildMenu(MenuPage.Platform);
-            }) { Image = store.Icon, IsLink = true });
-        }
-        items.Add(RefreshLibraryItem());
-
         bool sgdbOk = _art.SgdbHasKey && _art.SgdbStatus == L.T("Activo");
+        items.Add(Section(L.T("Biblioteca"), ""));
+        items.Add(RefreshLibraryItem());
         items.Add(Section(L.T("Arte"), $"SteamGridDB  ·  {On(sgdbOk, _art.SgdbStatus)}"));
         items.Add(new("\uE8B9", "SteamGridDB", On(sgdbOk, _art.SgdbStatus), () =>
             AskKey(L.T("Clave de API de SteamGridDB"), _settings.SteamGridDbApiKey, key =>
@@ -477,6 +433,7 @@ public partial class MainWindow
 
         items.Add(Section(L.T("Ayuda"), L.T("Problemas y sugerencias")));
         items.Add(new("\uE939", L.T("Informar de un problema o sugerencia"), "GitHub", ShowFeedback));
+        items.Add(new("\uE7BE", L.T("Ver el tour de nuevo"), "", () => { CloseMenu(); StartTour(); }));
 
         if (_settings.SkipConfirm.Count > 0)
             items.Add(new("\uE7BA", L.T("Volver a pedir confirmación"), L.F("{0} omitidas", _settings.SkipConfirm.Count), () =>
@@ -572,7 +529,7 @@ public partial class MainWindow
         _settings.Sort = modes[((int)_settings.Sort + dir + modes.Length) % modes.Length];
         SettingsService.Save(_settings);
         ApplyView(null);
-        BuildMenu(MenuPage.View, 0);
+        BuildMenu(MenuPage.CatHome, label: L.T("Orden de los juegos"));
     }
 
     private void PromptKey(string title, string current, Action<string> save, Action after)
@@ -593,13 +550,13 @@ public partial class MainWindow
     }
 
     private string _settingsQuery = "";
-    private int _menuHomeIndex;
 
     private void AskSettingsSearch() =>
         OpenKeyboard(KbMode.Text, L.T("Buscar en ajustes"), _settingsQuery, false, v =>
         {
             _settingsQuery = v.Trim();
-            BuildMenu(_settingsQuery.Length == 0 ? MenuPage.Settings : MenuPage.SettingsSearch);
+            _menuCatsFocus = false;
+            BuildMenu(MenuPage.CatSearch, _settingsQuery.Length > 0 ? 2 : 0);
         });
 
     private static string Fold(string text)
@@ -630,13 +587,9 @@ public partial class MainWindow
         }
         Scan(L.T("Ajustes"), BuildSettingsItems);
         Scan(L.T("Personalizar"), BuildCustomizeItems);
-        if (found.Count == 0)
-        {
-            items.Add(MenuEntry.Header(L.T("Sin resultados")));
-            items.Add(new("\uE721", L.T("Buscar otra cosa"), "", AskSettingsSearch));
-            return;
-        }
-        items.AddRange(found.GroupBy(e => e.Label).Select(g => g.First()));
+        var results = found.GroupBy(e => e.Label).Select(g => g.First()).ToList();
+        items.Add(MenuEntry.Header(results.Count == 0 ? L.T("Sin resultados") : L.F("{0} resultados", results.Count)));
+        items.AddRange(results);
     }
 
     private void AskKey(string title, string current, Action<string> save) =>
@@ -645,23 +598,11 @@ public partial class MainWindow
     private string? _menuKey;
     private int _menuDepth;
 
-    private int MenuDepth(MenuPage page, string? section) => page switch
+    private int MenuDepth(MenuPage page) => page switch
     {
-        MenuPage.Home => 0,
-        MenuPage.Themes or MenuPage.TopIcons or MenuPage.CustomProfile => 3,
-        MenuPage.Platform => 2,
-        MenuPage.AddGame => _browsePath == null ? 1 : 2 + _browsePath.TrimEnd('\\').Count(c => c == '\\'),
-        _ => section == null ? 1 : 2
-    };
-
-    private static string RootLabel(MenuPage page) => page switch
-    {
-        MenuPage.View => L.T("Biblioteca"),
-        MenuPage.Platforms => L.T("Tiendas"),
-        MenuPage.AddGame => L.T("Añadir juego"),
-        MenuPage.Customize => L.T("Personalizar"),
-        MenuPage.Apps => L.T("Apps"),
-        _ => L.T("Ajustes")
+        MenuPage.Themes or MenuPage.TopIcons or MenuPage.CustomProfile or MenuPage.Platform or MenuPage.PickApp or MenuPage.SettingsSearch => 2,
+        MenuPage.AddGame => _browsePath == null ? 2 : 3 + _browsePath.TrimEnd('\\').Count(c => c == '\\'),
+        _ => 1
     };
 
     private void AnimateMenuContent(int dir)
@@ -672,129 +613,28 @@ public partial class MainWindow
         MenuList.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 1, Motion.T(200)));
     }
 
-    private readonly Dictionary<MenuPage, string?> _openSections = new();
-
-    private static readonly Dictionary<string, string> SectionIcons = new()
-    {
-        ["Estilo"] = "\uE790",
-        ["Juegos"] = "\uE7FC",
-        ["Fondo"] = "\uE91B",
-        ["Barra superior"] = "\uE8A1",
-        ["Comportamiento"] = "\uE7FC",
-        ["General"] = "\uE713",
-        ["Arranque"] = "\uE7E8",
-        ["Arte"] = "\uE8B9",
-        ["Lossless Scaling"] = "\uE740",
-        ["Biblioteca"] = "\uE8F1",
-        ["Equipo"] = "\uE7F8",
-        ["Tiendas"] = "\uE719",
-        ["Avanzado"] = "\uE90F",
-        ["Actualizaciones"] = "\uE895"
-    };
-
-    private string SectionIcon(string label)
-    {
-        foreach (var (key, icon) in SectionIcons)
-            if (L.T(key) == label) return icon;
-        return "\uE8FD";
-    }
-
-    private List<MenuEntry> CollapseSections(MenuPage page, List<MenuEntry> items)
-    {
-        var open = _openSections.GetValueOrDefault(page);
-        var result = new List<MenuEntry>();
-        var loose = new List<MenuEntry>();
-        string? section = null;
-        string sectionSummary = "";
-        List<MenuEntry>? children = null;
-
-        void Flush()
-        {
-            if (section == null || children == null) return;
-            var name = section;
-            var summary = sectionSummary.Length > 0 ? sectionSummary : SectionSummary(children);
-            if (open != null)
-            {
-                if (open == name) result.AddRange(children);
-                return;
-            }
-            result.Add(new(SectionIcon(name), name, summary, () => OpenSection(page, name))
-            {
-                IsLink = true,
-                Preview = children.Select(c => c.Preview).FirstOrDefault(p => p != null)
-            });
-        }
-
-        foreach (var e in items)
-        {
-            if (e.IsHeader)
-            {
-                Flush();
-                section = e.Label;
-                sectionSummary = e.Detail;
-                children = new List<MenuEntry>();
-            }
-            else if (e.Standalone) loose.Add(e);
-            else if (children != null) children.Add(e);
-            else if (open == null) result.Add(e);
-        }
-        Flush();
-        if (open == null) result.AddRange(loose);
-        if (open != null && result.Count == 0) _openSections[page] = null;
-        return result;
-    }
-
-    private static string SectionSummary(List<MenuEntry> children)
-    {
-        var parts = children
-            .Select(c => (c.Detail ?? "").Replace("‹", "").Replace("›", "").Replace("◀", "").Replace("▶", "").Trim())
-            .Where(d => d.Length > 0 && d.Length <= 22)
-            .Take(2)
-            .ToList();
-        var text = string.Join("  ·  ", parts);
-        return text.Length > 34 ? parts[0] : text;
-    }
-
-    private void OpenSection(MenuPage page, string name)
-    {
-        _openSections[page] = name;
-        BuildMenu(page);
-    }
-
     private void MenuBack()
     {
-        if (_page == MenuPage.SettingsSearch)
-        {
-            BuildMenu(MenuPage.Settings);
-            return;
-        }
-        if (_page is MenuPage.Customize or MenuPage.Settings && _openSections.GetValueOrDefault(_page) is { } openSection)
-        {
-            _openSections[_page] = null;
-            BuildMenu(_page, label: openSection);
-            return;
-        }
-        if (_page == MenuPage.Home)
+        if (_menuCatsFocus)
         {
             CloseMenu();
             return;
         }
-        if (_page is MenuPage.View or MenuPage.Platforms or MenuPage.Customize or MenuPage.Settings or MenuPage.Apps ||
-            (_page == MenuPage.AddGame && _browsePath == null))
+        if (IsCat(_page))
         {
-            BuildMenu(MenuPage.Home, label: RootLabel(_page));
+            FocusMenuCats();
             return;
         }
         switch (_page)
         {
             case MenuPage.Themes:
-                BuildMenu(MenuPage.Customize, label: L.T("Tema"));
+                BuildMenu(MenuPage.CatLook, label: L.T("Tema"));
                 break;
             case MenuPage.TopIcons:
-                BuildMenu(MenuPage.Customize, label: L.T("Iconos de la barra superior"));
+                BuildMenu(MenuPage.CatLook, label: L.T("Iconos de la barra superior"));
                 break;
             case MenuPage.CustomProfile:
-                BuildMenu(MenuPage.Customize, label: CurrentProfile?.Name);
+                BuildMenu(MenuPage.CatLook, label: CurrentProfile?.Name);
                 break;
             case MenuPage.Platform:
                 BuildMenu(_platformFrom, label: _platform?.Name);
@@ -802,16 +642,16 @@ public partial class MainWindow
             case MenuPage.PickApp:
                 BuildMenu(MenuPage.Apps, label: L.T("Añadir app"));
                 break;
-            case MenuPage.Updates:
-                BuildMenu(MenuPage.Settings, label: L.T("Actualizaciones"));
-                break;
             case MenuPage.AddGame when _browsePath != null:
                 var leaving = _browsePath;
                 _browsePath = Directory.GetParent(_browsePath.TrimEnd('\\'))?.FullName;
                 BuildMenu(MenuPage.AddGame, label: Path.GetFileName(leaving.TrimEnd('\\')));
                 break;
+            case MenuPage.AddGame:
+                BuildMenu(MenuPage.CatLibrary, label: L.T("Añadir juego"));
+                break;
             default:
-                BuildMenu(MenuPage.Home);
+                BuildMenu(_menuCat);
                 break;
         }
     }
