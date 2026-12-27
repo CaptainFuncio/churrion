@@ -1091,5 +1091,12 @@ public static class L
         ["Personalización"] = "Personalization",
         ["Barra"] = "Top bar",
         ["Pestaña"] = "Tab",
+        ["Portadas de SteamGridDB"] = "SteamGridDB covers",
+        ["Escanea el código con el móvil, inicia sesión gratis y pulsa «Generate API Key». Si copias la clave en este equipo, Churrion la detecta y la guarda sola."] = "Scan the code with your phone, sign in for free and tap “Generate API Key”. If you copy the key on this PC, Churrion detects it and saves it automatically.",
+        ["Escribir la clave"] = "Type the key",
+        ["Clave de SteamGridDB detectada y guardada"] = "SteamGridDB key detected and saved",
+        ["Conseguir la clave con el móvil"] = "Get the key with your phone",
+        ["Si ya la tienes"] = "If you already have it",
+        ["Guardada ✓"] = "Saved ✓",
     };
 }

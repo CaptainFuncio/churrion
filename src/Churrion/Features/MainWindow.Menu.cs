@@ -409,13 +409,7 @@ public partial class MainWindow
         items.Add(Section(L.T("Biblioteca"), ""));
         items.Add(RefreshLibraryItem());
         items.Add(Section(L.T("Arte"), $"SteamGridDB  ·  {On(sgdbOk, _art.SgdbStatus)}"));
-        items.Add(new("\uE8B9", "SteamGridDB", On(sgdbOk, _art.SgdbStatus), () =>
-            AskKey(L.T("Clave de API de SteamGridDB"), _settings.SteamGridDbApiKey, key =>
-            {
-                _settings.SteamGridDbApiKey = key;
-                SettingsService.Save(_settings);
-                ReloadArt();
-            })));
+        items.Add(new("\uE8B9", "SteamGridDB", On(sgdbOk, _art.SgdbStatus), () => ShowSgdbKeyHelp()));
         items.Add(new("\uE72C", L.T("Volver a descargar el arte"), "", () => { CloseMenu(); ReloadArt(); }));
 
         items.Add(Section(L.T("Actualizaciones"), UpdatesSummary));

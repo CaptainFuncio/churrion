@@ -219,6 +219,7 @@ public partial class MainWindow : Window
             Diagnostics.StartupDone(_all.Count);
             if (_settings.SetupDone != true) StartSetup();
             else if (!_settings.TourDone) StartTour();
+            else MaybePromptSgdbKey();
             _library.StartWatching();
             StartSaverWatch();
             _ = LoadOwnedAsync(network: true);
@@ -234,6 +235,7 @@ public partial class MainWindow : Window
             _pad.Start();
             UpdateStatusBar();
             RestoreGlobalProfile();
+            if (_splashDone) CheckClipboardForSgdbKey();
             _ = DetectStoresAsync();
             if (_splashDone) { _rescanTimer.Stop(); _rescanTimer.Start(); }
         };

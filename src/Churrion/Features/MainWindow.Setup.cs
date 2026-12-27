@@ -63,17 +63,10 @@ public partial class MainWindow
             default:
                 title = L.T("Portadas");
                 sub = $"{stepText}  ·  {L.T("Opcional")}";
-                bool hasKey = !string.IsNullOrWhiteSpace(_settings.SteamGridDbApiKey);
-                items.Add(new("\uE8B9", L.T("Clave de SteamGridDB"), hasKey ? L.T("Guardada") : L.T("Mejores portadas para juegos que no son de Steam"), () =>
-                    AskKey(L.T("Clave de API de SteamGridDB"), _settings.SteamGridDbApiKey, key =>
-                    {
-                        _settings.SteamGridDbApiKey = key;
-                        SettingsService.Save(_settings);
-                        ReloadArt();
-                        RefreshPopup();
-                    })));
-                items.Add(new("\uE946", L.T("¿Cómo la consigo?"), "", () =>
-                    ShowToast(L.T("Crea una cuenta gratis en steamgriddb.com y copia la clave en Perfil › Preferencias › API"), persist: true)));
+                bool hasKey = HasSgdbKey;
+                if (!hasKey && _sgdbClipWatch == null) StartSgdbClipboardWatch();
+                items.Add(new("\uE8B9", L.T("Conseguir la clave con el móvil"), hasKey ? L.T("Guardada ✓") : L.T("Mejores portadas para juegos que no son de Steam"), () => ShowSgdbKeyHelp()));
+                items.Add(new("\uE765", L.T("Escribir la clave"), L.T("Si ya la tienes"), () => AskSgdbKey()));
                 items.Add(new("\uE768", L.T("Empezar"), L.T("Después verás un tour rápido de los botones"), FinishSetup) { IsLink = true });
                 break;
         }
@@ -102,6 +95,8 @@ public partial class MainWindow
 
     private void FinishSetup()
     {
+        StopSgdbClipboardWatch();
+        if (!HasSgdbKey) _settings.SgdbPromptShown = true;
         _settings.SetupDone = true;
         _settings.SetupStep = 0;
         SettingsService.Save(_settings);

@@ -35,6 +35,7 @@ public class AppSettings
     public bool TourDone { get; set; }
     public bool? SetupDone { get; set; }
     public int SetupStep { get; set; }
+    public bool SgdbPromptShown { get; set; }
     public List<string> SkipConfirm { get; set; } = new();
     public List<string> HiddenApps { get; set; } = new();
     public List<CustomApp> CustomApps { get; set; } = new();

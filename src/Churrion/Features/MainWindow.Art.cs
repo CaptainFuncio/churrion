@@ -41,12 +41,7 @@ public partial class MainWindow
     {
         if (!_art.SgdbHasKey)
         {
-            PromptKey(L.T("Clave de API de SteamGridDB"), _settings.SteamGridDbApiKey, key =>
-            {
-                _settings.SteamGridDbApiKey = key;
-                SettingsService.Save(_settings);
-                ReloadArt();
-            }, () => { if (_art.SgdbHasKey) OpenArtStudio(game, tab, search); });
+            ShowSgdbKeyHelp(() => { if (_art.SgdbHasKey) OpenArtStudio(game, tab, search); });
             return;
         }
         _artPickerOpen = true;
