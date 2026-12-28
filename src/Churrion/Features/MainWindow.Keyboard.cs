@@ -179,7 +179,18 @@ public partial class MainWindow
                     Child = cap
                 };
                 Grid.SetColumn(key, col++);
-                key.MouseLeftButtonUp += (_, _) => PressKey(value);
+                Stylus.SetIsPressAndHoldEnabled(key, false);
+                Stylus.SetIsTapFeedbackEnabled(key, false);
+                Stylus.SetIsFlicksEnabled(key, false);
+                key.TouchDown += (_, e) =>
+                {
+                    e.Handled = true;
+                    key.CaptureTouch(e.TouchDevice);
+                    TouchKey(value);
+                };
+                key.TouchUp += (_, e) => { e.Handled = true; key.ReleaseTouchCapture(e.TouchDevice); StopKeyRepeat(); };
+                key.LostTouchCapture += (_, _) => StopKeyRepeat();
+                key.MouseLeftButtonUp += (_, e) => { if (e.StylusDevice == null) PressKey(value); };
                 panel.Children.Add(key);
                 keys.Add((key, value));
             }
@@ -297,6 +308,30 @@ public partial class MainWindow
         _kbCaret = next;
         SoundService.Play(UiSound.Move);
         UpdateKeyboardUi();
+    }
+
+    private DispatcherTimer? _keyRepeat;
+
+    private void TouchKey(string value)
+    {
+        SoundService.Play(UiSound.Move);
+        PressKey(value);
+        if (value != "⌫") return;
+        StopKeyRepeat();
+        int ticks = 0;
+        _keyRepeat = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        _keyRepeat.Tick += (_, _) =>
+        {
+            if (++ticks < 8 || !_kbOpen) return;
+            PressKey("⌫");
+        };
+        _keyRepeat.Start();
+    }
+
+    private void StopKeyRepeat()
+    {
+        _keyRepeat?.Stop();
+        _keyRepeat = null;
     }
 
     private void PressKey(string value)

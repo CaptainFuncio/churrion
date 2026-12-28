@@ -1106,5 +1106,9 @@ public static class L
         ["No se pudo abrir el navegador"] = "Couldn't open the browser",
         ["Repetir la configuración inicial"] = "Run the initial setup again",
         ["Para tener portadas, fondos y logos en los juegos que no son de Steam, Churrion usa SteamGridDB. Al terminar te ayudo a conectarlo en un momento con el móvil."] = "For covers, backgrounds and logos on games that aren't from Steam, Churrion uses SteamGridDB. When we finish I'll help you connect it in a moment with your phone.",
+        ["Salir al escritorio"] = "Exit to desktop",
+        ["Modo escritorio de Windows"] = "Windows desktop mode",
+        ["¿Salir al escritorio?"] = "Exit to the desktop?",
+        ["Churrion se minimiza y verás el escritorio de Windows. Para volver, abre Churrion desde la barra de tareas o el menú Inicio."] = "Churrion minimizes and you will see the Windows desktop. To come back, open Churrion from the taskbar or the Start menu.",
     };
 }
