@@ -1608,52 +1608,47 @@
             <Border x:Name="KeyboardBack" Background="{DynamicResource ThemeDeep}" Opacity="0.96"/>
             <Viewbox Stretch="Uniform">
                 <Grid Width="1920" Height="1080">
-                    <StackPanel x:Name="KeyboardTop" VerticalAlignment="Top" Margin="96,48,96,0">
-                        <TextBlock x:Name="KeyboardTitle" FontSize="{StaticResource FontCaption}" Opacity="0.72" Margin="8,0,0,8"/>
-                        <Border Height="76" CornerRadius="38" Background="{DynamicResource Ink24}" Padding="32,0">
-                            <Grid VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="52"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="KeyboardIcon" Style="{StaticResource Icon}" Text="&#xE721;" FontSize="24"/>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
-                                    <TextBlock x:Name="KeyboardText" FontSize="{StaticResource FontSubtitle}" VerticalAlignment="Center"/>
-                                    <Border x:Name="KeyboardCaret" Width="3" Height="38" Margin="2,0,2,0" CornerRadius="1.5"
-                                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="KeyboardAfter" FontSize="{StaticResource FontSubtitle}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                    <Border x:Name="KeyboardDock" VerticalAlignment="Bottom" Margin="56,0,56,24" Background="{DynamicResource CardBrush}"
-                            BorderBrush="{DynamicResource PanelEdgeBrush}" BorderThickness="1" CornerRadius="34" Padding="24,16,24,16">
+                    <Border x:Name="KeyboardDock" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource PanelEdgeBrush}" BorderThickness="1" CornerRadius="34" Padding="24,22,24,14">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="60" ShadowDepth="0" Opacity="0.5" Color="Black"/>
                         </Border.Effect>
                         <Border.RenderTransform>
                             <TranslateTransform x:Name="KeyboardDockShift"/>
                         </Border.RenderTransform>
-                        <StackPanel>
-                            <StackPanel x:Name="KeyboardHost"/>
-                            <StackPanel Orientation="Horizontal" Margin="6,16,0,0" Height="44">
-                                <StackPanel x:Name="KeyboardUpHint" Orientation="Horizontal">
-                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Style="{StaticResource HintText}" Text="Resultados"/>
-                                </StackPanel>
-                                <StackPanel x:Name="KeyboardAHint" Orientation="Horizontal">
-                                    <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border><TextBlock Style="{StaticResource HintText}" Text="Escribir"/>
-                                </StackPanel>
-                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="X"/></Border><TextBlock Style="{StaticResource HintText}" Text="Borrar"/>
-                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="Y"/></Border><TextBlock Style="{StaticResource HintText}" Text="Espacio"/>
-                                <Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="LB RB" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Mover cursor"/>
-                                <Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="LT" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Símbolos"/>
-                                <Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="RT" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Mayúsculas"/>
-                                <StackPanel x:Name="KeyboardRevealHint" Orientation="Horizontal">
-                                    <Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="View" FontSize="11"/></Border><TextBlock x:Name="KeyboardYHint" Style="{StaticResource HintText}" Text="Mostrar"/>
-                                </StackPanel>
-                                <Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock x:Name="KeyboardBHint" Style="{StaticResource HintText}" Text="Cancelar"/>
+                        <StackPanel Width="1000">
+                            <StackPanel x:Name="KeyboardTop" Margin="6,0,6,14">
+                                <TextBlock x:Name="KeyboardTitle" FontSize="{StaticResource FontCaption}" Opacity="0.72" Margin="8,0,0,8"/>
+                                <Border Height="72" CornerRadius="36" Background="{DynamicResource Ink24}" Padding="28,0">
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="KeyboardIcon" Style="{StaticResource Icon}" Text="&#xE721;" FontSize="24"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
+                                            <TextBlock x:Name="KeyboardText" FontSize="{StaticResource FontSubtitle}" VerticalAlignment="Center"/>
+                                            <Border x:Name="KeyboardCaret" Width="3" Height="36" Margin="2,0,2,0" CornerRadius="1.5"
+                                                    Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="KeyboardAfter" FontSize="{StaticResource FontSubtitle}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
                             </StackPanel>
+                            <StackPanel x:Name="KeyboardHost"/>
+                            <WrapPanel HorizontalAlignment="Center" Margin="18,14,0,0">
+                                <StackPanel x:Name="KeyboardUpHint" Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Style="{StaticResource HintText}" Text="Resultados"/></StackPanel>
+                                <StackPanel x:Name="KeyboardAHint" Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="A"/></Border><TextBlock Style="{StaticResource HintText}" Text="Escribir"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="X"/></Border><TextBlock Style="{StaticResource HintText}" Text="Borrar"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="Y"/></Border><TextBlock Style="{StaticResource HintText}" Text="Espacio"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="LB RB" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Mover cursor"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="LT" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Mayúsculas"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}" Width="40"><TextBlock Style="{StaticResource KeyCapText}" Text="RT" FontSize="11"/></Border><TextBlock x:Name="KeyboardRtHint" Style="{StaticResource HintText}" Text="Buscar"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}" Width="56"><TextBlock Style="{StaticResource KeyCapText}" Text="View" FontSize="11"/></Border><TextBlock Style="{StaticResource HintText}" Text="Símbolos"/></StackPanel>
+                                <StackPanel x:Name="KeyboardRevealHint" Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource Icon}" Text="&#xE700;" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock x:Name="KeyboardYHint" Style="{StaticResource HintText}" Text="Mostrar"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Style="{StaticResource KeyCap}"><TextBlock Style="{StaticResource KeyCapText}" Text="B"/></Border><TextBlock x:Name="KeyboardBHint" Style="{StaticResource HintText}" Text="Cancelar"/></StackPanel>
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
                 </Grid>

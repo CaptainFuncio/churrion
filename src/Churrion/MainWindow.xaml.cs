@@ -346,6 +346,8 @@ public partial class MainWindow : Window
         SplashLayer.BeginAnimation(OpacityProperty, fade);
     }
 
+    public void ShowFromOtherInstance() => BringToFront();
+
     private void BringToFront()
     {
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Maximized;

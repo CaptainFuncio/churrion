@@ -14,8 +14,20 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception ex) Log(ex); };
     }
 
+    private const string InstanceName = @"Local\Churrion.HandheldLauncher";
+    private const string ShowSignalName = @"Local\Churrion.HandheldLauncher.Show";
+    private static Mutex? _instance;
+    private static EventWaitHandle? _showSignal;
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (!AcquireInstance(e.Args.Contains("--restart")))
+        {
+            try { EventWaitHandle.OpenExisting(ShowSignalName).Set(); } catch { }
+            Environment.Exit(0);
+            return;
+        }
+        ListenForShow();
         var settings = SettingsService.Load();
         ThemeService.AccentOverride = settings.Accent;
         ThemeService.PanelOpacity = settings.GlassOpacity;
@@ -28,6 +40,26 @@ public partial class App : Application
         Task.Run(SteamInstaller.RemoveDebugFlag);
         Task.Run(StartupService.Refresh);
         base.OnStartup(e);
+    }
+
+    private static bool AcquireInstance(bool waitForPrevious)
+    {
+        _instance = new Mutex(true, InstanceName, out var first);
+        if (first) return true;
+        if (!waitForPrevious) return false;
+        try { return _instance.WaitOne(15000); }
+        catch (AbandonedMutexException) { return true; }
+    }
+
+    private void ListenForShow()
+    {
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName);
+        var signal = _showSignal;
+        new Thread(() =>
+        {
+            while (signal.WaitOne())
+                Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.ShowFromOtherInstance());
+        }) { IsBackground = true }.Start();
     }
 
     private static void OnUiException(object sender, DispatcherUnhandledExceptionEventArgs e)

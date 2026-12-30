@@ -1110,5 +1110,6 @@ public static class L
         ["Modo escritorio de Windows"] = "Windows desktop mode",
         ["¿Salir al escritorio?"] = "Exit to the desktop?",
         ["Churrion se minimiza y verás el escritorio de Windows. Para volver, abre Churrion desde la barra de tareas o el menú Inicio."] = "Churrion minimizes and you will see the Windows desktop. To come back, open Churrion from the taskbar or the Start menu.",
+        ["espacio"] = "space",
     };
 }

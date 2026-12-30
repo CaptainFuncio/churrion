@@ -710,7 +710,7 @@ public partial class MainWindow
         try
         {
             var exe = Environment.ProcessPath;
-            if (exe != null) Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false });
+            if (exe != null) Process.Start(new ProcessStartInfo(exe, "--restart") { UseShellExecute = false });
         }
         catch (Exception ex) { Diagnostics.Write($"Reinicio: {ex.Message}"); }
         Application.Current.Shutdown();

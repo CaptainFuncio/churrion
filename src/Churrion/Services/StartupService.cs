@@ -62,30 +62,4 @@ public static class StartupService
     {
         try { Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true }); } catch { }
     }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-    private static extern IntPtr FindWindow(string cls, string? title);
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool IsWindowVisible(IntPtr h);
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
-
-    public static bool ExplorerRunning => Process.GetProcessesByName("explorer").Length > 0;
-
-    public static bool TaskbarHidden
-    {
-        get
-        {
-            var tray = FindWindow("Shell_TrayWnd", null);
-            return tray != IntPtr.Zero && !IsWindowVisible(tray);
-        }
-    }
-
-    public static void ToggleXboxMode()
-    {
-        keybd_event(0x5B, 0, 0, UIntPtr.Zero);
-        keybd_event(0x7A, 0, 0, UIntPtr.Zero);
-        keybd_event(0x7A, 0, 0x0002, UIntPtr.Zero);
-        keybd_event(0x5B, 0, 0x0002, UIntPtr.Zero);
-    }
 }

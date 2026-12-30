@@ -19,22 +19,35 @@ namespace HandheldLauncher;
 
 public partial class MainWindow
 {
+    private static readonly string[] NumberRow = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+
     private static readonly string[][] LetterLayout =
     {
+        NumberRow,
         new[] { "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" },
         new[] { "a", "s", "d", "f", "g", "h", "j", "k", "l", "ñ" },
         new[] { "⇧", "z", "x", "c", "v", "b", "n", "m", "⌫" },
-        new[] { "?123", "Espacio", "Listo" },
+        new[] { "?#", ",", "Espacio", ".", "Listo" },
     };
 
     private static readonly string[][] SymbolLayout =
     {
-        new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
+        NumberRow,
         new[] { "!", "@", "#", "$", "%", "&", "*", "(", ")", "=" },
         new[] { "-", "_", "+", "/", "\\", ":", ";", "'", "\"", "?" },
-        new[] { ".", ",", "<", ">", "[", "]", "{", "}", "⌫" },
-        new[] { "ABC", "Espacio", "Listo" },
+        new[] { "€", "<", ">", "[", "]", "{", "}", "~", "⌫" },
+        new[] { "ABC", ",", "Espacio", ".", "Listo" },
     };
+
+    private const double KeySize = 88;
+    private const double KeyWide = 138;
+    private const double KeySpace = 416;
+    private const double KeyDone = 210;
+
+    private bool _kbCaps;
+    private DateTime _kbShiftAt;
+
+    private bool KbUpper => (_kbShift || _kbCaps) && !_kbSymbols;
 
     private bool InlineKeyboard => _kbMode is KbMode.Search or KbMode.GridSearch;
 
@@ -48,8 +61,9 @@ public partial class MainWindow
         _kbMask = mask;
         _kbReveal = false;
         _kbShift = false;
+        _kbCaps = false;
         _kbSymbols = false;
-        _keyRow = 0;
+        _keyRow = 1;
         _keyCol = 0;
         KeyboardTitle.Text = title;
         bool inline = InlineKeyboard;
@@ -61,6 +75,7 @@ public partial class MainWindow
         KeyboardRevealHint.Visibility = mask ? Visibility.Visible : Visibility.Collapsed;
         KeyboardCaret.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, Motion.T(530)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
         KeyboardBHint.Text = inline ? L.T("Cerrar") : L.T("Cancelar");
+        KeyboardRtHint.Text = DoneLabel;
         BuildKeyboard();
         KeyboardLayer.Visibility = Visibility.Visible;
         KeyboardLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Motion.Fast));
@@ -112,20 +127,19 @@ public partial class MainWindow
 
         foreach (var row in layout)
         {
-            var panel = new Grid();
+            var panel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
             var keys = new List<(Border, string)>();
-            int col = 0;
             foreach (var k in row)
             {
                 var value = k;
-                double weight = k switch { "Espacio" => 5.5, "Listo" => 2.5, "⇧" or "⌫" or "?123" or "ABC" => 1.5, _ => 1 };
-                panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(weight, GridUnitType.Star) });
+                double width = k switch { "Espacio" => KeySpace, "Listo" => KeyDone, "⇧" or "⌫" or "?#" or "ABC" or "€" => KeyWide, _ => KeySize };
 
-                string? glyph = k switch { "⌫" => "\uE750", "⇧" => "\uE752", "Listo" => "\uE73E", _ => null };
-                var label = k.Length == 1 && _kbShift && !_kbSymbols ? k.ToUpperInvariant()
-                          : k == "Espacio" ? L.T("Espacio")
+                string? glyph = k switch { "⌫" => "\uE750", "⇧" => "\uE752", "Listo" => InlineKeyboard ? "\uE721" : "\uE73E", _ => null };
+                var label = k.Length == 1 && KbUpper ? k.ToUpperInvariant()
+                          : k == "Espacio" ? L.T("espacio")
+                          : k == "Listo" ? DoneLabel
                           : k is "⌫" or "⇧" ? ""
-                          : L.T(k);
+                          : k;
                 var content = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 if (glyph != null)
                     content.Children.Add(new TextBlock
@@ -137,7 +151,7 @@ public partial class MainWindow
                     content.Children.Add(new TextBlock
                     {
                         Text = label,
-                        FontSize = label.Length > 1 ? TypeScale.Body : 30,
+                        FontSize = label.Length > 1 ? TypeScale.Body : 32,
                         FontWeight = FontWeights.SemiBold,
                         Foreground = LightText,
                         VerticalAlignment = VerticalAlignment.Center
@@ -149,7 +163,7 @@ public partial class MainWindow
                 flash.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
                 face.Children.Add(flash);
                 face.Children.Add(content);
-                string? badge = k switch { "⌫" => "X", "⇧" => "RT", "?123" or "ABC" => "LT", "Espacio" => "Y", _ => null };
+                string? badge = k switch { "⌫" => "X", "⇧" => "LT", "?#" or "ABC" => "View", "Espacio" => "Y", "Listo" => "RT", _ => null };
                 if (badge != null)
                     face.Children.Add(new TextBlock
                     {
@@ -168,17 +182,24 @@ public partial class MainWindow
                     RenderTransformOrigin = new Point(0.5, 0.5),
                     RenderTransform = new ScaleTransform(1, 1)
                 };
+                if (value == "⇧")
+                    face.Children.Add(new Border
+                    {
+                        Width = 22, Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x10)), Tag = "lock",
+                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 12),
+                        Visibility = _kbCaps ? Visibility.Visible : Visibility.Collapsed, IsHitTestVisible = false
+                    });
                 var key = new Border
                 {
-                    Height = 76,
-                    Margin = new Thickness(4),
+                    Width = width,
+                    Height = KeySize,
+                    Margin = new Thickness(6),
                     Padding = new Thickness(0),
                     CornerRadius = new CornerRadius(17),
                     Background = Brushes.Transparent,
                     Cursor = Cursors.Hand,
                     Child = cap
                 };
-                Grid.SetColumn(key, col++);
                 Stylus.SetIsPressAndHoldEnabled(key, false);
                 Stylus.SetIsTapFeedbackEnabled(key, false);
                 Stylus.SetIsFlicksEnabled(key, false);
@@ -186,9 +207,16 @@ public partial class MainWindow
                 {
                     e.Handled = true;
                     key.CaptureTouch(e.TouchDevice);
-                    TouchKey(value);
+                    if (value == "Listo") { SoundService.Play(UiSound.Move); FlashKey(value); }
+                    else TouchKey(value);
                 };
-                key.TouchUp += (_, e) => { e.Handled = true; key.ReleaseTouchCapture(e.TouchDevice); StopKeyRepeat(); };
+                key.TouchUp += (_, e) =>
+                {
+                    e.Handled = true;
+                    key.ReleaseTouchCapture(e.TouchDevice);
+                    StopKeyRepeat();
+                    if (value == "Listo" && key.InputHitTest(e.GetTouchPoint(key).Position) != null) PressKey(value);
+                };
                 key.LostTouchCapture += (_, _) => StopKeyRepeat();
                 key.MouseLeftButtonUp += (_, e) => { if (e.StylusDevice == null) PressKey(value); };
                 panel.Children.Add(key);
@@ -197,12 +225,15 @@ public partial class MainWindow
             KeyboardHost.Children.Add(panel);
             _keys.Add(keys);
         }
+        KeyboardRtHint.Text = DoneLabel;
         _keyRow = Math.Clamp(_keyRow, 0, _keys.Count - 1);
         _keyCol = Math.Clamp(_keyCol, 0, _keys[_keyRow].Count - 1);
         UpdateKeyboardUi();
     }
 
-    private static bool FunctionKey(string value) => value is "⇧" or "⌫" or "?123" or "ABC" or "Espacio";
+    private string DoneLabel => InlineKeyboard ? L.T("Buscar") : L.T("Listo");
+
+    private static bool FunctionKey(string value) => value is "⇧" or "⌫" or "?#" or "ABC" or "Espacio" or "," or ".";
 
     private Brush KeyFill(string value) =>
         value == "Listo" ? (Brush)FindResource("AccentBrush") : FunctionKey(value) ? ThemeService.Ink(0x12) : ThemeService.Ink(0x1F);
@@ -224,7 +255,7 @@ public partial class MainWindow
                 bool focused = r == _keyRow && c == _keyCol;
                 var (key, value) = _keys[r][c];
                 var cap = KeyCapOf(key);
-                bool shift = value == "⇧" && _kbShift;
+                bool shift = value == "⇧" && (_kbShift || _kbCaps);
                 bool accent = value == "Listo" || shift;
                 cap.Background = focused ? FocusFill : accent ? (Brush)FindResource("AccentBrush") : KeyFill(value);
                 FocusFx.Apply(key, focused);
@@ -344,15 +375,26 @@ public partial class MainWindow
                 break;
             case "Espacio": InsertKbText(" "); break;
             case "Listo": CloseKeyboard(accept: true, toResults: true); return;
-            case "⇧": _kbShift = !_kbShift; BuildKeyboard(); break;
-            case "?123": _kbSymbols = true; BuildKeyboard(); FlashKey("ABC"); return;
-            case "ABC": _kbSymbols = false; BuildKeyboard(); FlashKey("?123"); return;
+            case "⇧": ToggleShift(); break;
+            case "?#": _kbSymbols = true; BuildKeyboard(); FlashKey("ABC"); return;
+            case "ABC": _kbSymbols = false; BuildKeyboard(); FlashKey("?#"); return;
             default:
-                InsertKbText(_kbShift && !_kbSymbols ? value.ToUpperInvariant() : value);
-                if (_kbShift) { _kbShift = false; BuildKeyboard(); }
+                InsertKbText(KbUpper ? value.ToUpperInvariant() : value);
+                if (_kbShift && !_kbCaps) { _kbShift = false; BuildKeyboard(); }
                 break;
         }
         FlashKey(value);
+    }
+
+    private void ToggleShift()
+    {
+        var now = DateTime.Now;
+        if (_kbSymbols) { _kbSymbols = false; _kbShift = true; }
+        else if (_kbCaps) { _kbCaps = false; _kbShift = false; }
+        else if (_kbShift && now - _kbShiftAt < TimeSpan.FromMilliseconds(450)) { _kbCaps = true; _kbShift = false; }
+        else _kbShift = !_kbShift;
+        _kbShiftAt = now;
+        BuildKeyboard();
     }
 
     private void RememberSearch(string text)
@@ -389,11 +431,12 @@ public partial class MainWindow
             case PadButton.Y: PressKey("Espacio"); return;
             case PadButton.LB: MoveKbCaret(-1); return;
             case PadButton.RB: MoveKbCaret(1); return;
-            case PadButton.LT: PressKey(_kbSymbols ? "ABC" : "?123"); return;
-            case PadButton.RT: PressKey("⇧"); return;
-            case PadButton.Start: PressKey("Listo"); return;
-            case PadButton.Back:
+            case PadButton.LT: PressKey("⇧"); return;
+            case PadButton.RT: PressKey("Listo"); return;
+            case PadButton.Back: PressKey(_kbSymbols ? "ABC" : "?#"); return;
+            case PadButton.Start:
                 if (_kbMask) { _kbReveal = !_kbReveal; break; }
+                PressKey("Listo");
                 return;
             case PadButton.B: CloseKeyboard(accept: _kbMode != KbMode.Text); return;
         }

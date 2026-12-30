@@ -291,9 +291,6 @@ public partial class MainWindow
                 AskConfirm("close-game", "\uE711", L.F("¿Cerrar {0}?", running), L.T("Perderás el progreso que no hayas guardado."),
                     L.T("Cerrar juego"), () => _ = CloseRunningGameAsync(), allowSkip: true)));
         }
-        items.Add(new("\uE7F4", L.T("Salir al escritorio"), L.T("Modo escritorio de Windows"), () =>
-            AskConfirm("desktop", "\uE7F4", L.T("¿Salir al escritorio?"), L.T("Churrion se minimiza y verás el escritorio de Windows. Para volver, abre Churrion desde la barra de tareas o el menú Inicio."),
-                L.T("Salir al escritorio"), ExitToDesktop, allowSkip: true)));
         items.Add(new("\uE708", L.T("Suspender"), "", () =>
             AskConfirm("sleep", "\uE708", L.T("¿Suspender la consola?"), L.T("Los juegos abiertos se quedan en pausa hasta que vuelvas."),
                 L.T("Suspender"), () => { ClosePopup(); AfterPowerSound(SleepNow); }, allowSkip: true)));
@@ -303,26 +300,6 @@ public partial class MainWindow
         items.Add(new("\uE7E8", L.T("Apagar"), "", () =>
             AskConfirm("shutdown", "\uE7E8", L.T("¿Apagar la consola?"), L.T("Se cerrarán todas las aplicaciones y juegos abiertos."),
                 L.T("Apagar"), () => AfterPowerSound(PowerService.Shutdown), allowSkip: true)));
-    }
-
-    private void ExitToDesktop()
-    {
-        ClosePopup();
-        if (!StartupService.ExplorerRunning)
-        {
-            Diagnostics.Write("Escritorio: iniciando el explorador");
-            StartupService.OpenDesktop();
-        }
-        else if (StartupService.TaskbarHidden)
-        {
-            Diagnostics.Write("Escritorio: saliendo del modo Xbox");
-            StartupService.ToggleXboxMode();
-        }
-        Dispatcher.BeginInvoke(() =>
-        {
-            Topmost = false;
-            WindowState = WindowState.Minimized;
-        }, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private static List<int> RefreshRates() =>
