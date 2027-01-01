@@ -275,6 +275,27 @@ public partial class MainWindow
         if (!RowAvailable(_rowIndex)) _rowIndex = Math.Max(0, NextRow(+1, -1) ?? 0);
         ActivateRow(_rowIndex, animate: false);
         if (_gridOpen) RefreshGrid();
+        else Dispatcher.BeginInvoke(WarmGridCovers, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    private bool _gridWarmed;
+
+    private async void WarmGridCovers()
+    {
+        if (_gridWarmed || _gridOpen || _all.Count == 0) return;
+        _gridWarmed = true;
+        try
+        {
+            var first = SortGrid(_all.Where(g => !g.IsMoreCard && InGridFilter(g) && InMyLibrary(g))).Take(GridColumns * 3).ToList();
+            foreach (var g in first)
+            {
+                if (_gridOpen) return;
+                await _coverGate.WaitAsync();
+                try { await _art.GetAsync(g, ArtKind.Cover, CancellationToken.None); }
+                finally { _coverGate.Release(); }
+            }
+        }
+        catch (Exception ex) { Diagnostics.Write($"Precarga de portadas: {ex.Message}"); }
     }
 
     private bool RowAvailable(int i) => i >= 0 && i < _rows.Count && !_rows[i].Installables && _rows[i].Row.Count > 0;
@@ -572,6 +593,12 @@ public partial class MainWindow
     {
         if (g.CoverRequested || g.IsMoreCard) return;
         g.CoverRequested = true;
+        if (_art.PeekCover(g) is { } ready)
+        {
+            g.Cover = ready;
+            g.CoverState = ArtLoad.Ready;
+            return;
+        }
         if (g.Cover == null) g.CoverState = ArtLoad.Loading;
 
         await _coverGate.WaitAsync();

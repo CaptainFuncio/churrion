@@ -15,6 +15,9 @@ public class ArtService
     private readonly Dictionary<string, BitmapImage> _mem = new();
     private readonly Queue<string> _memOrder = new();
     private const int MemLimit = 16;
+    private readonly Dictionary<string, LinkedListNode<(string Key, BitmapImage Img)>> _covers = new();
+    private readonly LinkedList<(string Key, BitmapImage Img)> _coverOrder = new();
+    private const int CoverLimit = 150;
 
     public ArtService(AppSettings settings) => _sgdb = new SteamGridDbClient(settings);
 
@@ -29,6 +32,7 @@ public class ArtService
         {
             var key = $"{safe}_{kind}";
             _mem.Remove(key);
+            ForgetCover(key);
             TryDelete(Path.Combine(AppPaths.Art, key + ".img"));
             TryDelete(Path.Combine(AppPaths.Art, key + ".none"));
         }
@@ -88,6 +92,7 @@ public class ArtService
         var safe = Safe(game.Id);
         var key = $"{safe}_{kind}";
         if (_mem.TryGetValue(key, out var hit)) return hit;
+        if (kind == ArtKind.Cover && CachedCover(key) is { } coverHit) return coverHit;
 
         var custom = FindCustom(safe, kind);
         if (custom != null)
@@ -156,12 +161,16 @@ public class ArtService
     {
         _mem.Clear();
         _memOrder.Clear();
+        _covers.Clear();
+        _coverOrder.Clear();
     }
 
     public void ClearCache()
     {
         _mem.Clear();
         _memOrder.Clear();
+        _covers.Clear();
+        _coverOrder.Clear();
         _sgdb.Reset();
         foreach (var pattern in new[] { "*.img", "*.none" })
             foreach (var f in Directory.EnumerateFiles(AppPaths.Art, pattern))
@@ -272,9 +281,36 @@ public class ArtService
         }
     }
 
+    public BitmapImage? PeekCover(GameEntry game) => CachedCover($"{Safe(game.Id)}_{ArtKind.Cover}");
+
+    private BitmapImage? CachedCover(string key)
+    {
+        if (!_covers.TryGetValue(key, out var node)) return null;
+        _coverOrder.Remove(node);
+        _coverOrder.AddFirst(node);
+        return node.Value.Img;
+    }
+
+    private void ForgetCover(string key)
+    {
+        if (!_covers.Remove(key, out var node)) return;
+        _coverOrder.Remove(node);
+    }
+
     private BitmapImage Remember(string key, BitmapImage img, ArtKind kind)
     {
-        if (kind == ArtKind.Cover) return img;
+        if (kind == ArtKind.Cover)
+        {
+            ForgetCover(key);
+            _covers[key] = _coverOrder.AddFirst((key, img));
+            while (_coverOrder.Count > CoverLimit)
+            {
+                var last = _coverOrder.Last!;
+                _coverOrder.RemoveLast();
+                _covers.Remove(last.Value.Key);
+            }
+            return img;
+        }
         _mem[key] = img;
         _memOrder.Enqueue(key);
         while (_memOrder.Count > MemLimit)

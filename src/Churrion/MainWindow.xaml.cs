@@ -188,6 +188,7 @@ public partial class MainWindow : Window
 
         GlassPanel.Changed += ScheduleGlass;
         SizeChanged += (_, _) => ScheduleGlass();
+        LayoutUpdated += (_, _) => ScheduleGlass();
 
         Loaded += async (_, _) =>
         {
@@ -364,10 +365,13 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(() => { _glassPending = false; UpdateGlass(); }, DispatcherPriority.Loaded);
     }
 
+    private string _glassKey = "";
+
     private void UpdateGlass()
     {
         var target = (Grid)SlotA.Children[2];
         var group = new GeometryGroup { FillRule = FillRule.Nonzero };
+        var key = new System.Text.StringBuilder();
 
         foreach (var p in GlassPanel.Live)
         {
@@ -378,8 +382,12 @@ public partial class MainWindow : Window
             var scale = r.Width / p.ActualWidth;
             var rad = Math.Min(p.CornerRadius.TopLeft * scale, Math.Min(r.Width, r.Height) / 2);
             group.Children.Add(new RectangleGeometry(r, rad, rad));
+            key.Append($"{r.X:0.#},{r.Y:0.#},{r.Width:0.#},{r.Height:0.#},{rad:0.#};");
         }
 
+        var k = key.ToString();
+        if (k == _glassKey && target.Clip != null) return;
+        _glassKey = k;
         group.Freeze();
         ((Grid)SlotA.Children[2]).Clip = group;
         ((Grid)SlotB.Children[2]).Clip = group;

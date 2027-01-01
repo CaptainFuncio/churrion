@@ -53,6 +53,7 @@ public partial class MainWindow
 
     private void OpenKeyboard(KbMode mode, string title, string initial, bool mask, Action<string>? done)
     {
+        HookKeyboardGuard();
         _kbOpen = true;
         _kbMode = mode;
         _kbDone = done;
@@ -92,14 +93,54 @@ public partial class MainWindow
         }
     }
 
+    private DateTime _kbClosedAt;
+    private bool _kbGuardHooked;
+
+    private void HookKeyboardGuard()
+    {
+        if (_kbGuardHooked) return;
+        _kbGuardHooked = true;
+        MouseButtonEventHandler mouse = (_, e) => { if (KbJustClosed) e.Handled = true; };
+        EventHandler<TouchEventArgs> touch = (_, e) => { if (KbJustClosed) e.Handled = true; };
+        PreviewMouseLeftButtonDown += mouse;
+        PreviewMouseLeftButtonUp += mouse;
+        PreviewTouchDown += touch;
+        PreviewTouchUp += touch;
+    }
+
+    private bool KbJustClosed => !_kbOpen && DateTime.Now - _kbClosedAt < TimeSpan.FromMilliseconds(450);
+
+    private System.Windows.Threading.DispatcherTimer? _gridSearchTimer;
+
+    private void ScheduleGridSearch()
+    {
+        if (_gridSearchTimer == null)
+        {
+            _gridSearchTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+            _gridSearchTimer.Tick += (_, _) => { _gridSearchTimer.Stop(); RefreshGrid(0); };
+        }
+        _gridSearchTimer.Stop();
+        _gridSearchTimer.Start();
+    }
+
+    private void FlushGridSearch()
+    {
+        if (_gridSearchTimer?.IsEnabled != true) return;
+        _gridSearchTimer.Stop();
+        RefreshGrid(0);
+    }
+
     private void CloseKeyboard(bool accept, bool toResults = false)
     {
         if (!_kbOpen) return;
+        FlushGridSearch();
+        _kbClosedAt = DateTime.Now;
         if (_kbMode == KbMode.Search) RememberSearch(_kbText);
         bool inline = InlineKeyboard;
         _kbOpen = false;
         KeyboardLayer.Visibility = Visibility.Collapsed;
         SearchCaret.BeginAnimation(OpacityProperty, null);
+        KeyboardCaret.BeginAnimation(OpacityProperty, null);
         SearchCaret.Visibility = Visibility.Collapsed;
         var done = _kbDone;
         _kbDone = null;
@@ -321,7 +362,7 @@ public partial class MainWindow
         if (InlineKeyboard)
         {
             _gridQuery = text.Trim();
-            RefreshGrid(0);
+            ScheduleGridSearch();
         }
         UpdateKeyboardUi();
     }

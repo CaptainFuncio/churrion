@@ -29,7 +29,7 @@ public partial class MainWindow
     private string _gridQuery = "";
     private GameSource? _gridTab;
     private readonly List<GridCell> _gridCells = new();
-    private readonly List<GridRowItem> _gridRows = new();
+    private readonly System.Collections.ObjectModel.ObservableCollection<GridRowItem> _gridRows = new();
     private readonly List<(int Row, int Col)> _gridPos = new();
     private int _gridTop;
 
@@ -76,7 +76,18 @@ public partial class MainWindow
         GameSource.Manual, GameSource.EA, GameSource.Ubisoft, GameSource.BattleNet
     };
 
+    private List<(GameSource? Source, int Count)>? _tabCounts;
+    private DateTime _tabCountsAt;
+
     private List<(GameSource? Source, int Count)> GridTabCounts()
+    {
+        if (_tabCounts != null && DateTime.UtcNow - _tabCountsAt < TimeSpan.FromSeconds(1.5)) return _tabCounts;
+        _tabCounts = ComputeTabCounts();
+        _tabCountsAt = DateTime.UtcNow;
+        return _tabCounts;
+    }
+
+    private List<(GameSource? Source, int Count)> ComputeTabCounts()
     {
         var pool = _all.Where(InGridFilter).ToList();
         var list = new List<(GameSource? Source, int Count)> { (null, pool.Count(InMyLibrary)) };
@@ -234,8 +245,6 @@ public partial class MainWindow
         GridRbKey.Visibility = GridRbHint.Visibility = search || !AppsAvailable ? Visibility.Collapsed : Visibility.Visible;
         _gridQuery = "";
         _gridInfoId = null;
-        GridHero.Background = null;
-        GridHero.Opacity = 0;
         RefreshGrid(0);
         if (_settings.GridSort == "size") _settings.GridSort = "az";
 
@@ -332,7 +341,6 @@ public partial class MainWindow
             _gridRows.Clear();
             _gridCells.Clear();
             _gridPos.Clear();
-            GridHero.Background = null;
             UpdateCovers();
         };
         GridLayer.BeginAnimation(OpacityProperty, fade);
@@ -346,6 +354,7 @@ public partial class MainWindow
     {
         if (_gridTab is GameSource.Xbox or GameSource.GamePass) Dispatcher.BeginInvoke(XboxOwnershipNotice);
         if (!_gridOpen) return;
+        _tabCounts = null;
         var counts = GridTabCounts();
         if (_gridTab is { } current && !counts.Any(c => c.Source == current)) _gridTab = null;
 
@@ -362,8 +371,8 @@ public partial class MainWindow
                 .OrderBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
         bool showState = GridFilter == "all";
 
-        _gridCells.Clear();
-        _gridRows.Clear();
+        var newRows = new List<GridRowItem>();
+        int cellCount = 0;
         _gridPos.Clear();
         void AddRows(List<GameEntry> list, string? header)
         {
@@ -372,19 +381,16 @@ public partial class MainWindow
                 var cells = new List<GridCell>();
                 foreach (var g in list.Skip(i).Take(GridColumns))
                 {
-                    var cell = new GridCell(g, _gridCells.Count) { SizeText = GridSizeText(g), ShowState = showState };
-                    _gridPos.Add((_gridRows.Count, cells.Count));
-                    _gridCells.Add(cell);
-                    cells.Add(cell);
+                    _gridPos.Add((newRows.Count, cells.Count));
+                    cells.Add(new GridCell(g, cellCount++) { SizeText = GridSizeText(g), ShowState = showState });
                 }
-                _gridRows.Add(new GridRowItem(cells, i == 0 ? header : null));
+                newRows.Add(new GridRowItem(cells, i == 0 ? header : null));
             }
         }
         AddRows(downloads, downloads.Count > 0 ? L.T("Descargando") : null);
         var section = GridFilter switch { "installed" => L.T("Instalados"), "available" => L.T("Por instalar"), _ => _gridSearchMode ? L.T("Resultados") : L.T("Biblioteca") };
         AddRows(games, downloads.Count > 0 && games.Count > 0 ? section : null);
-        GridList.ItemsSource = null;
-        GridList.ItemsSource = _gridRows;
+        ApplyGridRows(newRows);
 
         _gridIndex = Math.Clamp(select ?? _gridIndex, 0, Math.Max(0, _gridCells.Count - 1));
         if (_gridCells.Count == 0 && _gridZone == 2) _gridZone = 3;
@@ -413,6 +419,39 @@ public partial class MainWindow
             GridEmpty.Show("\uE719", L.T("Tu biblioteca está vacía"), L.T("Vincula una tienda como Steam o Epic y aquí aparecerán tus juegos."),
                 L.T("Ir a Tiendas"), () => { CloseStoreGrid(); OpenMenu(); BuildMenu(MenuPage.Platforms); });
         UpdateGridFocus(scroll: true);
+    }
+
+    private static bool SameRow(GridRowItem a, GridRowItem b)
+    {
+        if (a.Header != b.Header || a.Cells.Count != b.Cells.Count) return false;
+        for (int i = 0; i < a.Cells.Count; i++)
+        {
+            GridCell x = a.Cells[i], y = b.Cells[i];
+            if (x.Index != y.Index || !ReferenceEquals(x.Game, y.Game) || x.SizeText != y.SizeText || x.ShowState != y.ShowState) return false;
+        }
+        return true;
+    }
+
+    private void ApplyGridRows(List<GridRowItem> rows)
+    {
+        bool bound = ReferenceEquals(GridList.ItemsSource, _gridRows);
+        for (int r = 0; r < rows.Count && bound; r++)
+            if (r < _gridRows.Count && SameRow(_gridRows[r], rows[r])) rows[r] = _gridRows[r];
+        _gridCells.Clear();
+        foreach (var row in rows) _gridCells.AddRange(row.Cells);
+        if (!bound)
+        {
+            _gridRows.Clear();
+            foreach (var row in rows) _gridRows.Add(row);
+            GridList.ItemsSource = _gridRows;
+            return;
+        }
+        for (int r = 0; r < rows.Count; r++)
+        {
+            if (r >= _gridRows.Count) _gridRows.Add(rows[r]);
+            else if (!ReferenceEquals(_gridRows[r], rows[r])) _gridRows[r] = rows[r];
+        }
+        while (_gridRows.Count > rows.Count) _gridRows.RemoveAt(_gridRows.Count - 1);
     }
 
     private IEnumerable<GameEntry> SortGrid(IEnumerable<GameEntry> games)
@@ -551,7 +590,6 @@ public partial class MainWindow
         if (g == null)
         {
             GridInfo.Visibility = _gridSearchMode ? Visibility.Collapsed : Visibility.Hidden;
-            GridHero.BeginAnimation(OpacityProperty, Anim(0, 200));
             return;
         }
         GridInfo.Visibility = _gridSearchMode ? Visibility.Collapsed : Visibility.Visible;
@@ -584,19 +622,7 @@ public partial class MainWindow
         try
         {
             await Task.Delay(120, ct);
-            var heroTask = _art.GetAsync(g, ArtKind.Hero, ct);
-            var infoTask = StoreDetails.GetAsync(g, ct);
-
-            var hero = await heroTask;
-            if (ct.IsCancellationRequested) return;
-            if (hero != null)
-            {
-                GridHero.Background = new ImageBrush(hero) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top };
-                GridHero.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 0.45, Motion.T(Customization.ReducedMotion ? 1 : 420)));
-            }
-            else GridHero.BeginAnimation(OpacityProperty, Anim(0, 200));
-
-            var info = await infoTask;
+            var info = await StoreDetails.GetAsync(g, ct);
             if (ct.IsCancellationRequested || info == null) return;
             if (ParseSizeGb(info.Size) is { } gb) _gridSizes[g.Id] = gb;
             GridInfoMeta.Text = GridMeta(g, info.Size, info.Genres);
@@ -875,7 +901,7 @@ public partial class MainWindow
 
     private void LoadGridCovers(int centerRow)
     {
-        for (int r = Math.Max(0, centerRow - 2); r < Math.Min(_gridRows.Count, centerRow + 4); r++)
+        for (int r = Math.Max(0, centerRow - 2); r < Math.Min(_gridRows.Count, centerRow + 7); r++)
             foreach (var c in _gridRows[r].Cells) _ = LoadCoverAsync(c.Game);
     }
 
@@ -908,19 +934,23 @@ public partial class MainWindow
         BeginAnimation(GridOffsetProperty, null);
     }
 
+    private static readonly IEasingFunction GridChainEase = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+
     private void AnimateGridScroll(double target)
     {
         if (GridScroller() is not { } sv) return;
         target = Math.Clamp(target, 0, Math.Max(0, sv.ScrollableHeight));
-        StopGridScroll();
         if (Customization.ReducedMotion || Math.Abs(target - sv.VerticalOffset) < 1)
         {
+            StopGridScroll();
             sv.ScrollToVerticalOffset(target);
             return;
         }
-        var anim = new DoubleAnimation(sv.VerticalOffset, target, Motion.T(340))
+        bool chained = _gridScrolling;
+        StopGridScroll();
+        var anim = new DoubleAnimation(sv.VerticalOffset, target, Motion.T(chained ? 200 : 300))
         {
-            EasingFunction = Motion.Out
+            EasingFunction = chained ? GridChainEase : Motion.Out
         };
         int gen = ++_gridScrollGen;
         anim.Completed += (_, _) => { if (gen == _gridScrollGen) _gridScrolling = false; };
@@ -950,8 +980,7 @@ public partial class MainWindow
             return;
         }
         if (ScrollToRowContainer(row)) return;
-        StopGridScroll();
-        GridList.ScrollIntoView(_gridRows[row]);
+        AnimateGridScroll(16 + row * GridRowHeight - 46);
         Dispatcher.BeginInvoke(() =>
         {
             if (_gridOpen && row < _gridRows.Count) ScrollToRowContainer(row);

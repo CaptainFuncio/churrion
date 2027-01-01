@@ -118,6 +118,8 @@ public partial class MainWindow
             _sessionSleepAt = null;
         }
         Diagnostics.Write("Reanudación");
+        _glassKey = "";
+        ScheduleGlass();
         if (ProcessFreezer.Any) ProcessFreezer.ThawAll();
         AllyButtons.EnsureRunning();
         ApplyChargeLimit("reanudación");

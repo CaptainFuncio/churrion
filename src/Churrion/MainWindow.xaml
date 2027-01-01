@@ -716,23 +716,6 @@
                 <Grid.RenderTransform>
                     <TranslateTransform x:Name="GridShift"/>
                 </Grid.RenderTransform>
-                <Grid IsHitTestVisible="False">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="13*"/>
-                        <RowDefinition Height="7*"/>
-                    </Grid.RowDefinitions>
-                    <Border x:Name="GridHero" Opacity="0">
-                        <Border.CacheMode>
-                            <BitmapCache/>
-                        </Border.CacheMode>
-                        <Border.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="White" Offset="0.45"/>
-                                <GradientStop Color="Transparent" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.OpacityMask>
-                    </Border>
-                </Grid>
                 <Rectangle IsHitTestVisible="False">
                     <Rectangle.Fill>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -806,7 +789,7 @@
                         <ListBox x:Name="GridList" Grid.Row="3" Background="Transparent" BorderThickness="0" Focusable="False"
                                  Padding="80,16,80,56" Foreground="{DynamicResource InkBrush}"
                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                                 VirtualizingPanel.CacheLength="2,3" VirtualizingPanel.CacheLengthUnit="Item"
+                                 VirtualizingPanel.CacheLength="3,6" VirtualizingPanel.CacheLengthUnit="Item"
                                  VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True"
                                  ScrollViewer.VerticalScrollBarVisibility="Hidden" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ScrollViewer.PanningMode="VerticalOnly" ScrollViewer.ScrollChanged="GridList_ScrollChanged">
