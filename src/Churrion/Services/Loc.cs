@@ -1111,5 +1111,11 @@ public static class L
         ["¿Salir al escritorio?"] = "Exit to the desktop?",
         ["Churrion se minimiza y verás el escritorio de Windows. Para volver, abre Churrion desde la barra de tareas o el menú Inicio."] = "Churrion minimizes and you will see the Windows desktop. To come back, open Churrion from the taskbar or the Start menu.",
         ["espacio"] = "space",
+        ["Almacenamiento"] = "Storage",
+        ["Otras ubicaciones  ·  {0} juegos"] = "Other locations  ·  {0} games",
+        ["Disco {0}  ·  {1} en {2} juegos"] = "Drive {0}  ·  {1} in {2} games",
+        ["{0} libres de {1}"] = "{0} free of {1}",
+        ["SteamGridDB: {0}"] = "SteamGridDB: {0}",
+        ["Sin resultados para «{0}»"] = "No results for “{0}”",
     };
 }

@@ -59,6 +59,8 @@ public partial class MainWindow
         });
         SoundService.Play(UiSound.Open);
         _ = LoadArtCurrentAsync(game);
+        if (search == null && game.Source == GameSource.Steam && !string.IsNullOrEmpty(game.SteamAppId))
+            _ = LoadSteamMatchAsync(game);
         if (search != null)
         {
             _artTab = ArtGameTab;
@@ -399,15 +401,42 @@ public partial class MainWindow
         });
     }
 
+    private async Task LoadSteamMatchAsync(GameEntry game)
+    {
+        try
+        {
+            if (await _art.Sgdb.GameBySteamAsync(game.SteamAppId!) is not { } match || _artGame != game || _sgdbResults.Count > 0) return;
+            _sgdbResults = new() { match };
+            if (_artTab == ArtGameTab && !_artSearching) BuildGameCells();
+        }
+        catch (Exception ex) { Diagnostics.Write($"SteamGridDB por Steam {game.SteamAppId}: {ex.Message}"); }
+    }
+
     private async Task SearchArtGameAsync(string term)
     {
         _artSearching = true;
         if (_artTab == ArtGameTab) BuildGameCells();
         List<SgdbGame> results;
-        try { results = await _art.Sgdb.SearchAsync(term); }
-        catch { results = new(); }
+        string? error = null;
+        try
+        {
+            results = await _art.Sgdb.SearchAsync(term);
+            if (_artGame is { Source: GameSource.Steam, SteamAppId: { Length: > 0 } appId }
+                && await _art.Sgdb.GameBySteamAsync(appId) is { } steamMatch)
+            {
+                results.RemoveAll(r => r.Id == steamMatch.Id);
+                results.Insert(0, steamMatch);
+            }
+        }
+        catch (Exception ex)
+        {
+            results = new();
+            error = ex.Message;
+            Diagnostics.Write($"SteamGridDB búsqueda «{term}»: {ex.Message}");
+        }
         _artSearching = false;
         _sgdbResults = results;
+        if (results.Count == 0) ShowToast(error != null ? L.F("SteamGridDB: {0}", error) : L.F("Sin resultados para «{0}»", term));
         if (!_artPickerOpen) return;
         if (_artTab == ArtGameTab) BuildGameCells();
         else ShowArtTab(ArtGameTab);

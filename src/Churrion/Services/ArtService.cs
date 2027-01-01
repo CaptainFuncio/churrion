@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Net.Http;
+using System.Text.Json;
 using System.Windows.Media.Imaging;
 using HandheldLauncher.Models;
 
@@ -125,6 +126,18 @@ public class ArtService
         if (r.Img != null) return Remember(key, r.Img, kind);
         definitive &= r.Definitive;
 
+        if (game.Source == GameSource.Steam && !string.IsNullOrEmpty(game.SteamAppId))
+        {
+            var hashed = await SteamAssetUrlsAsync(game.SteamAppId, kind, ct);
+            if (hashed.Count > 0)
+            {
+                var h = await TryUrlsAsync(hashed, cached, kind, ct);
+                Diagnostics.Write($"Steam arte {game.SteamAppId} {kind}: {(h.Img != null ? "oficial" : "no disponible")} · {hashed[0]}");
+                if (h.Img != null) return Remember(key, h.Img, kind);
+                definitive &= h.Definitive;
+            }
+        }
+
         if (_sgdb.Enabled)
         {
             sgdbTried = true;
@@ -202,6 +215,71 @@ public class ArtService
             catch { definitive = false; }
         }
         return (null, definitive);
+    }
+
+    private static readonly Dictionary<string, Dictionary<string, string>?> SteamAssets = new();
+
+    private static async Task<List<string>> SteamAssetUrlsAsync(string appId, ArtKind kind, CancellationToken ct)
+    {
+        var urls = new List<string>();
+        if (!SteamAssets.TryGetValue(appId, out var assets))
+        {
+            assets = await FetchSteamAssetsAsync(appId, ct);
+            SteamAssets[appId] = assets;
+        }
+        if (assets == null || !assets.TryGetValue("asset_url_format", out var format)) return urls;
+        var slot = format.Contains("${FILENAME}") ? "${FILENAME}" : format.Contains("%s") ? "%s" : null;
+        if (slot == null) return urls;
+        const string root = "https://shared.akamai.steamstatic.com/store_item_assets/";
+        var files = kind switch
+        {
+            ArtKind.Hero => new[] { assets.GetValueOrDefault("library_hero_2x"), assets.GetValueOrDefault("library_hero") },
+            ArtKind.Logo => new[] { assets.GetValueOrDefault("library_logo"), assets.GetValueOrDefault("library_logo_2x") },
+            _ => new[] { assets.GetValueOrDefault("library_capsule_2x"), assets.GetValueOrDefault("library_capsule") }
+        };
+        foreach (var file in files)
+            if (!string.IsNullOrEmpty(file))
+            {
+                var url = root + format.Replace(slot, file);
+                if (!urls.Contains(url)) urls.Add(url);
+            }
+        return urls;
+    }
+
+    private static async Task<Dictionary<string, string>?> FetchSteamAssetsAsync(string appId, CancellationToken ct)
+    {
+        if (!int.TryParse(appId, out var id)) return null;
+        try
+        {
+            var input = "{\"ids\":[{\"appid\":" + id + "}],\"context\":{\"language\":\"english\",\"country_code\":\"US\"},\"data_request\":{\"include_assets\":true}}";
+            var url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(input);
+            using var resp = await Http.GetAsync(url, ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                Diagnostics.Write($"Steam arte {appId}: HTTP {(int)resp.StatusCode}");
+                return null;
+            }
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(body);
+            if (!doc.RootElement.TryGetProperty("response", out var r) || !r.TryGetProperty("store_items", out var items) ||
+                items.ValueKind != JsonValueKind.Array || items.GetArrayLength() == 0 ||
+                !items[0].TryGetProperty("assets", out var a) || a.ValueKind != JsonValueKind.Object)
+            {
+                Diagnostics.Write($"Steam arte {appId}: sin assets · {body[..Math.Min(300, body.Length)]}");
+                return null;
+            }
+            var map = new Dictionary<string, string>();
+            foreach (var p in a.EnumerateObject())
+                if (p.Value.ValueKind == JsonValueKind.String) map[p.Name] = p.Value.GetString() ?? "";
+            Diagnostics.Write($"Steam arte {appId}: {string.Join(", ", map.Select(kv => kv.Key + "=" + kv.Value))}");
+            return map;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            Diagnostics.Write($"Steam arte {appId}: {ex.Message}");
+            return null;
+        }
     }
 
     private static List<string> SteamUrls(GameEntry g, ArtKind kind, bool fallback)

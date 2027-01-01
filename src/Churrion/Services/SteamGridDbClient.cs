@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using HandheldLauncher.Models;
@@ -29,23 +29,67 @@ public class SteamGridDbClient
     private static string TypeOf(ArtKind kind) => kind switch { ArtKind.Hero => "heroes", ArtKind.Logo => "logos", _ => "grids" };
     private static string? QueryOf(ArtKind kind) => kind == ArtKind.Cover ? "dimensions=600x900,342x482,660x930" : null;
 
+    private const int MaxResults = 30;
+
     public async Task<List<SgdbGame>> SearchAsync(string term, CancellationToken ct = default)
     {
         var list = new List<SgdbGame>();
-        var clean = CleanTitle(term);
-        if (!Enabled || clean.Length == 0) return list;
-        using var doc = await GetAsync($"search/autocomplete/{Uri.EscapeDataString(clean)}", ct);
-        if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array) return list;
-        foreach (var el in data.EnumerateArray())
+        var clean = System.Text.RegularExpressions.Regex.Replace(CleanTitle(term), @"\s+", " ");
+        if (!Enabled || clean.Length == 0)
         {
-            if (!el.TryGetProperty("id", out var idEl) || !idEl.TryGetInt32(out var id)) continue;
-            var name = el.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-            string? year = null;
-            if (el.TryGetProperty("release_date", out var rd) && rd.TryGetInt64(out var unix) && unix > 0)
-                year = DateTimeOffset.FromUnixTimeSeconds(unix).Year.ToString();
-            list.Add(new SgdbGame(id, name, year));
+            Diagnostics.Write($"SteamGridDB búsqueda «{clean}»: {(Enabled ? "vacía" : Status)}");
+            return list;
         }
+        var direct = System.Text.RegularExpressions.Regex.Match(term, @"^\s*(\d{5,})\s*$|steamgriddb\.com/game/(\d+)");
+        if (direct.Success && int.TryParse(direct.Groups[1].Success ? direct.Groups[1].Value : direct.Groups[2].Value, out var sgdbId))
+        {
+            if (await GameByIdAsync(sgdbId, ct) is { } byId) list.Add(byId);
+            Diagnostics.Write($"SteamGridDB búsqueda por id {sgdbId}: {(list.Count > 0 ? list[0].Name : "no existe")}");
+            return list;
+        }
+        var words = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var terms = new List<string> { clean };
+        for (int skip = 1; skip < words.Length - 1 && terms.Count < 3; skip++)
+            terms.Add(string.Join(' ', words.Skip(skip)));
+        var first = new List<SgdbGame>();
+        var rest = new List<SgdbGame>();
+        foreach (var t in terms)
+        {
+            using var doc = await GetAsync($"search/autocomplete/{Uri.EscapeDataString(t)}", ct);
+            if (doc == null || !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array) continue;
+            foreach (var el in data.EnumerateArray())
+                if (ParseGame(el) is { } g && !first.Concat(rest).Any(x => x.Id == g.Id))
+                    (Normalize(g.Name).Contains(Normalize(clean)) || Normalize(clean).Contains(Normalize(g.Name)) ? first : rest).Add(g);
+        }
+        list.AddRange(first.Concat(rest).Take(MaxResults));
+        Diagnostics.Write($"SteamGridDB búsqueda «{clean}» ({terms.Count} consultas): {list.Count} resultados ({string.Join(", ", list.Take(8).Select(g => g.Name))})");
         return list;
+    }
+
+    public async Task<SgdbGame?> GameBySteamAsync(string appId, CancellationToken ct = default)
+    {
+        if (!Enabled || string.IsNullOrEmpty(appId)) return null;
+        using var doc = await GetAsync($"games/steam/{Uri.EscapeDataString(appId)}", ct);
+        var game = doc != null && doc.RootElement.TryGetProperty("data", out var data) ? ParseGame(data) : null;
+        Diagnostics.Write($"SteamGridDB Steam {appId}: {game?.Name ?? "sin juego"} ({game?.Id})");
+        return game;
+    }
+
+    public async Task<SgdbGame?> GameByIdAsync(int id, CancellationToken ct = default)
+    {
+        if (!Enabled) return null;
+        using var doc = await GetAsync($"games/id/{id}", ct);
+        return doc != null && doc.RootElement.TryGetProperty("data", out var data) ? ParseGame(data) : null;
+    }
+
+    private static SgdbGame? ParseGame(JsonElement el)
+    {
+        if (el.ValueKind != JsonValueKind.Object || !el.TryGetProperty("id", out var idEl) || !idEl.TryGetInt32(out var id)) return null;
+        var name = el.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+        string? year = null;
+        if (el.TryGetProperty("release_date", out var rd) && rd.TryGetInt64(out var unix) && unix > 0)
+            year = DateTimeOffset.FromUnixTimeSeconds(unix).Year.ToString();
+        return new SgdbGame(id, name, year);
     }
 
     public async Task<List<SgdbImage>> ListAsync(GameEntry g, ArtKind kind, CancellationToken ct = default)

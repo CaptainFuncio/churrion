@@ -34,7 +34,7 @@ public partial class MainWindow
     private int _gridTop;
 
     private int GridStoreCount => GridTabCounts().Count;
-    private int GridSearchSlot => GridStoreCount + GridSortModes.Length;
+    private int GridSearchSlot => GridStoreCount + GridSortList.Length;
 
     private void FocusGridHeader()
     {
@@ -52,11 +52,18 @@ public partial class MainWindow
     {
         ("all", "Todos"),
         ("installed", "Instalados"),
-        ("available", "Por instalar")
+        ("available", "Por instalar"),
+        ("storage", "Almacenamiento")
     };
 
+    private (string Id, string Name)[] GridFilterList => _gridSearchMode ? GridFilters[..3] : GridFilters;
+
     private string GridFilter => _gridSearchMode ? _searchFilter
-        : _settings.LibraryFilter is "installed" or "available" ? _settings.LibraryFilter : "all";
+        : _settings.LibraryFilter is "installed" or "available" or "storage" ? _settings.LibraryFilter : "all";
+
+    private bool StorageMode => !_gridSearchMode && GridFilter == "storage";
+
+    private (string Id, string Name)[] GridSortList => StorageMode ? Array.Empty<(string, string)>() : GridSortModes;
 
     private bool InGridFilter(GameEntry g)
     {
@@ -64,7 +71,7 @@ public partial class MainWindow
         if (!g.IsInstalled && g.DownloadProgress != null) return false;
         return GridFilter switch
         {
-            "installed" => g.IsInstalled,
+            "installed" or "storage" => g.IsInstalled,
             "available" => !g.IsInstalled && InstallSources.Contains(g.Source),
             _ => g.IsInstalled || InstallSources.Contains(g.Source)
         };
@@ -111,6 +118,7 @@ public partial class MainWindow
         }
         SoundService.Play(UiSound.Tab);
         RefreshGrid(0);
+        if (StorageMode) _ = MeasureStorageAsync();
         if (_gridZone == 1) _gridTop = Math.Max(0, GridTabCounts().FindIndex(c => c.Source == _gridTab));
         if (_gridZone == 2 && _gridCells.Count == 0) _gridZone = 3;
         UpdateGridFocus(true);
@@ -120,15 +128,16 @@ public partial class MainWindow
 
     private void StepGridFilter(int dir)
     {
-        int cur = Math.Max(0, Array.FindIndex(GridFilters, f => f.Id == GridFilter));
-        int next = Math.Clamp(cur + dir, 0, GridFilters.Length - 1);
-        if (next != cur) SetGridFilter(GridFilters[next].Id);
+        var list = GridFilterList;
+        int cur = Math.Max(0, Array.FindIndex(list, f => f.Id == GridFilter));
+        int next = Math.Clamp(cur + dir, 0, list.Length - 1);
+        if (next != cur) SetGridFilter(list[next].Id);
     }
 
     private void BuildGridFilters()
     {
         GridFilterChips.Children.Clear();
-        foreach (var (id, name) in GridFilters)
+        foreach (var (id, name) in GridFilterList)
         {
             bool on = id == GridFilter;
             bool lit = on && _gridZone == 3 && _topFocus == null && !(_gridSearchMode && _searchFieldFocus) && !(_kbOpen && InlineKeyboard);
@@ -246,6 +255,7 @@ public partial class MainWindow
         _gridQuery = "";
         _gridInfoId = null;
         RefreshGrid(0);
+        if (StorageMode) _ = MeasureStorageAsync();
         if (_settings.GridSort == "size") _settings.GridSort = "az";
 
         GridLayer.Visibility = Visibility.Visible;
@@ -332,6 +342,7 @@ public partial class MainWindow
         _gridOpen = false;
         _gridInfoCts?.Cancel();
         _gridSizeCts?.Cancel();
+        _storageCts?.Cancel();
         var fade = new DoubleAnimation(0, Motion.T(180));
         fade.Completed += (_, _) =>
         {
@@ -366,7 +377,7 @@ public partial class MainWindow
             ? pool.OrderBy(g => g.Title.StartsWith(_gridQuery, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
                 .ThenBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase)
             : SortGrid(pool)).ToList();
-        var downloads = GridFilter == "installed" ? new List<GameEntry>()
+        var downloads = GridFilter is "installed" or "storage" ? new List<GameEntry>()
             : _all.Where(g => !waiting && !g.IsInstalled && g.DownloadProgress != null && InTab(g) && Matches(g))
                 .OrderBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
         bool showState = GridFilter == "all";
@@ -388,6 +399,16 @@ public partial class MainWindow
             }
         }
         AddRows(downloads, downloads.Count > 0 ? L.T("Descargando") : null);
+        if (StorageMode)
+        {
+            foreach (var group in games.GroupBy(StorageService.DriveOf).OrderBy(d => d.Key.Length == 0 ? 1 : 0).ThenBy(d => d.Key))
+            {
+                var list = group.OrderByDescending(g => StorageService.Size(g) ?? -1)
+                    .ThenBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+                AddRows(list, StorageHeader(group.Key, list));
+            }
+            games = new List<GameEntry>();
+        }
         var section = GridFilter switch { "installed" => L.T("Instalados"), "available" => L.T("Por instalar"), _ => _gridSearchMode ? L.T("Resultados") : L.T("Biblioteca") };
         AddRows(games, downloads.Count > 0 && games.Count > 0 ? section : null);
         ApplyGridRows(newRows);
@@ -405,7 +426,7 @@ public partial class MainWindow
                 _settings.RecentSearches.Count > 0 ? L.T("Escribe o elige una búsqueda reciente.") : L.T("Escribe y verás al momento tus juegos instalados y los que tienes por instalar."));
         else if (_gridQuery.Length > 0)
             GridEmpty.Show("\uE721", L.F("Nada coincide con «{0}»", _gridQuery), L.T("Prueba con otra palabra."), L.T("Buscar de nuevo"), OpenGridSearch);
-        else if (GridFilter == "installed")
+        else if (GridFilter is "installed" or "storage")
             GridEmpty.Show("\uE896", L.T("Aún no tienes juegos instalados"), L.T("Elige uno en Por instalar para descargarlo."),
                 L.T("Ver Por instalar"), () => SetGridFilter("available"));
         else if (!SystemStatus.NetworkAvailable())
@@ -476,8 +497,54 @@ public partial class MainWindow
         if (id == "size") _ = LoadGridSizesAsync();
     }
 
+    private string StorageHeader(string drive, List<GameEntry> games)
+    {
+        if (drive.Length == 0) return L.F("Otras ubicaciones  ·  {0} juegos", games.Count);
+        long used = games.Sum(g => StorageService.Size(g) ?? 0);
+        var head = L.F("Disco {0}  ·  {1} en {2} juegos", drive, StorageService.Format(used), games.Count);
+        return StorageService.Space(drive) is { } s
+            ? head + "  ·  " + L.F("{0} libres de {1}", StorageService.Format(s.Free), StorageService.Format(s.Total))
+            : head;
+    }
+
+    private CancellationTokenSource? _storageCts;
+
+    private async Task MeasureStorageAsync()
+    {
+        _storageCts?.Cancel();
+        var cts = _storageCts = new CancellationTokenSource();
+        var pending = _all.Where(g => g.IsInstalled && StorageService.NeedsMeasure(g)).ToList();
+        if (pending.Count == 0) return;
+        int done = 0;
+        foreach (var g in pending)
+        {
+            if (cts.IsCancellationRequested || !_gridOpen || !StorageMode) break;
+            if (StorageMode) GridCount.Text = L.F("Calculando tamaños… {0}/{1}", done, pending.Count);
+            try { await StorageService.MeasureAsync(g, cts.Token); }
+            catch (OperationCanceledException) { break; }
+            catch (Exception ex) { Diagnostics.Write($"Almacenamiento {g.Title}: {ex.Message}"); }
+            done++;
+            foreach (var c in _gridCells)
+                if (c.Game.Id == g.Id) c.SizeText = GridSizeText(g);
+        }
+        StorageService.Save();
+        if (cts.IsCancellationRequested || !_gridOpen || !StorageMode) return;
+        var keep = _gridIndex < _gridCells.Count ? _gridCells[_gridIndex].Game.Id : null;
+        RefreshGrid();
+        if (keep != null && _gridCells.FindIndex(c => c.Game.Id == keep) is var i and >= 0) { _gridIndex = i; UpdateGridFocus(true); }
+    }
+
+    private void AskUninstall(GameEntry game)
+    {
+        if (!game.IsInstalled || game.Source == GameSource.Manual || IsBusy("uninstall:" + game.Id)) return;
+        AskConfirm("uninstall", "\uE74D", L.F("¿Desinstalar {0}?", game.Title),
+            L.T("Se borrarán los archivos del juego. Las partidas guardadas en la nube no se pierden."),
+            L.T("Desinstalar"), () => RunBusy("uninstall:" + game.Id, () => UninstallGameAsync(game)), allowSkip: false);
+    }
+
     private string? GridSizeText(GameEntry g)
     {
+        if (StorageMode) return StorageService.Size(g) is { } bytes ? StorageService.Format(bytes) : null;
         if (_settings.GridSort != "size" || !_gridSizes.TryGetValue(g.Id, out var gb) || gb >= double.MaxValue) return null;
         return gb < 1 ? $"{Math.Max(1, Math.Round(gb * 1024))} MB" : $"{gb.ToString(gb < 10 ? "0.#" : "0", System.Globalization.CultureInfo.CurrentCulture)} GB";
     }
@@ -530,9 +597,10 @@ public partial class MainWindow
     {
         GridSorts.Children.Clear();
         if (_gridSearchMode) return;
-        for (int i = 0; i < GridSortModes.Length; i++)
+        var sorts = GridSortList;
+        for (int i = 0; i < sorts.Length; i++)
         {
-            var (id, name) = GridSortModes[i];
+            var (id, name) = sorts[i];
             bool active = _settings.GridSort == id;
             bool lit = _gridZone == 1 && _gridTop == GridStoreCount + i && _topFocus == null;
             var label = new TextBlock
@@ -610,6 +678,11 @@ public partial class MainWindow
     private string GridMeta(GameEntry g, string? size, IEnumerable<string>? genres)
     {
         var parts = new List<string> { SourceName(g.Source) };
+        if (StorageMode)
+        {
+            if (StorageService.Size(g) is { } bytes) size = StorageService.Format(bytes);
+            if (StorageService.PathOf(g) is { } path) parts.Add(path);
+        }
         if (g.DownloadProgress != null) parts.Add(L.T("Descargando"));
         if (size != null) parts.Add(size);
         if (genres?.Take(3).ToList() is { Count: > 0 } list) parts.Add(string.Join(", ", list));
@@ -879,7 +952,7 @@ public partial class MainWindow
         }
         var focused = _gridIndex < _gridCells.Count ? _gridCells[_gridIndex].Game : null;
         GridAHint.Text = focused == null ? L.T("Abrir") : focused.IsInstalled ? L.T("Jugar") : focused.DownloadProgress != null ? L.T("Ver descarga") : L.T("Instalar");
-        GridXHint.Text = L.T("Opciones");
+        GridXHint.Text = StorageMode && focused is { IsInstalled: true } && focused.Source != GameSource.Manual ? L.T("Desinstalar") : L.T("Opciones");
         if (_gridSearchMode && !top && _gridZone == 1 && SearchRecentsShown)
         {
             bool onClear = _gridTop >= _settings.RecentSearches.Count;
@@ -1141,7 +1214,7 @@ public partial class MainWindow
                         else GridEmpty.Action?.Invoke();
                     }
                     else if (_gridTop == GridSearchSlot) OpenGridSearch();
-                    else SetGridSort(GridSortModes[_gridTop - stores].Id);
+                    else SetGridSort(GridSortList[_gridTop - stores].Id);
                     return;
                 case PadButton.Down:
                     if (count > 0) { _gridZone = 2; UpdateGridFocus(true); }
@@ -1173,7 +1246,12 @@ public partial class MainWindow
             case PadButton.Up: MoveGridRow(-1); break;
             case PadButton.Down: MoveGridRow(+1); break;
             case PadButton.A: GridActivate(); return;
-            case PadButton.X: if (_gridIndex < count) ShowGameOptions(_gridCells[_gridIndex].Game); return;
+            case PadButton.X:
+                if (_gridIndex >= count) return;
+                var xGame = _gridCells[_gridIndex].Game;
+                if (StorageMode && xGame.IsInstalled && xGame.Source != GameSource.Manual) AskUninstall(xGame);
+                else ShowGameOptions(xGame);
+                return;
             case PadButton.Y: OpenGridSearch(); return;
             case PadButton.LB: CloseStoreGrid(); return;
             case PadButton.RB: LibraryToApps(fromRight: true); return;
